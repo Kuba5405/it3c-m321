@@ -1,5 +1,6 @@
 package ch.benedict.m321.chatservice.controller;
 
+import ch.benedict.m321.chatservice.PostgresTestContainer;
 import ch.benedict.m321.chatservice.config.QueueNames;
 import ch.benedict.m321.chatservice.dto.ChatMessage;
 import org.junit.jupiter.api.Test;
@@ -7,6 +8,7 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
@@ -26,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Nachricht in der Queue raus.
  */
 @SpringBootTest
+@ContextConfiguration(initializers = PostgresTestContainer.PropertiesInitializer.class)
 @AutoConfigureMockMvc
 @Testcontainers
 class MessageControllerIntegrationTest {

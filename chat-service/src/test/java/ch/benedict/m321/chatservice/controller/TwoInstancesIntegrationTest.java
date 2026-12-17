@@ -1,6 +1,7 @@
 package ch.benedict.m321.chatservice.controller;
 
 import ch.benedict.m321.chatservice.ChatServiceApplication;
+import ch.benedict.m321.chatservice.PostgresTestContainer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterAll;
@@ -50,12 +51,20 @@ class TwoInstancesIntegrationTest {
         SpringApplicationBuilder builder = new SpringApplicationBuilder(ChatServiceApplication.class);
         // Kommandozeilen-Argumente haben Vorrang vor application.yml. Mit
         // builder.properties() würde die Datei sie überstimmen (Port 8080 wäre doppelt belegt).
+        // Die Datenbank-Argumente kommen von PostgresTestContainer, damit es nur eine Stelle gibt,
+        // die den Container kennt. Die Platzhalter heissen wie in application.yml.
+        String[] postgresArguments = PostgresTestContainer.commandLineArguments();
         String[] arguments = {
                 "--server.port=0",
                 "--spring.rabbitmq.host=" + rabbitMq.getHost(),
                 "--spring.rabbitmq.port=" + rabbitMq.getAmqpPort(),
                 "--spring.rabbitmq.username=" + rabbitMq.getAdminUsername(),
-                "--spring.rabbitmq.password=" + rabbitMq.getAdminPassword()};
+                "--spring.rabbitmq.password=" + rabbitMq.getAdminPassword(),
+                postgresArguments[0],
+                postgresArguments[1],
+                postgresArguments[2],
+                postgresArguments[3],
+                postgresArguments[4]};
         return builder.run(arguments);
     }
 

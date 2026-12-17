@@ -1,7 +1,9 @@
 package ch.benedict.m321.chatservice.controller;
 
+import ch.benedict.m321.chatservice.PostgresTestContainer;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.testcontainers.containers.RabbitMQContainer;
@@ -25,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * gepoolte Verbindung, die 7 Sekunden ruht, wäre beim nächsten POST tot.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ContextConfiguration(initializers = PostgresTestContainer.PropertiesInitializer.class)
 @Testcontainers
 class KeepAliveIntegrationTest {
 

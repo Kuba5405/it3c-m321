@@ -148,7 +148,16 @@ Dass die Verbindung nur lesen kann, wird erst im nächsten Schritt bewiesen, get
 2. Nach (3) bis (5): `mvn -pl chat-service test` ist grün, alle bisherigen Tests.
 3. `docker compose up -d --build`: Der `chat-service` läuft (`docker compose ps`), im Log steht kein Fehler zur Datenbank.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Rot nicht eingetreten: Nach `pom.xml` und `application.yml` waren die 53 alten Tests grün, nicht rot wie im Plan.
+  Vermutete Ursache: unaufgelöste Platzhalter bleiben stehen, und der Pool ist träge. Schritt 2 misst es.
+- Der Container steckt in allen 8 Testklassen und in `TwoInstancesIntegrationTest` (über Kommandozeilen-Argumente),
+  weil die Tests ab Schritt 3 die Datenbank brauchen.
+- Gemessen: 53 Tests grün, `docker compose up -d --build` läuft, `check-code-rules.sh chat-service` `PASS`.
+- Nicht von uns: 77 Fehlerzeilen «redeclare auto-delete queue(s)» standen schon vorher im Log.
+- Platzhalter statt URL, damit die URL aus `application.yml` gilt. Zugriff erst beim ersten Aufruf. Kein `depends_on`,
+  weil Senden und Stream über RabbitMQ laufen.
 
 ---
 

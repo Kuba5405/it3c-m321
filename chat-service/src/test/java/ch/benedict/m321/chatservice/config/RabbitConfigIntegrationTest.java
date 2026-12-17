@@ -1,11 +1,13 @@
 package ch.benedict.m321.chatservice.config;
 
+import ch.benedict.m321.chatservice.PostgresTestContainer;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.core.env.Environment;
 import org.testcontainers.containers.RabbitMQContainer;
@@ -25,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * die Deklaration passiert im Broker, nicht in unserem Code.
  */
 @SpringBootTest
+@ContextConfiguration(initializers = PostgresTestContainer.PropertiesInitializer.class)
 @Testcontainers
 class RabbitConfigIntegrationTest {
 

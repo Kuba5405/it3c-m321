@@ -1,5 +1,6 @@
 package ch.benedict.m321.chatservice.service;
 
+import ch.benedict.m321.chatservice.PostgresTestContainer;
 import ch.benedict.m321.chatservice.config.QueueNames;
 import ch.benedict.m321.chatservice.dto.ChatMessage;
 import ch.benedict.m321.chatservice.service.LiveDeliveryStateTest.RecordingEmitter;
@@ -9,6 +10,7 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.testcontainers.containers.RabbitMQContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -28,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * entscheidet der Broker.
  */
 @SpringBootTest
+@ContextConfiguration(initializers = PostgresTestContainer.PropertiesInitializer.class)
 @Testcontainers
 class LiveDeliveryListenerIntegrationTest {
 

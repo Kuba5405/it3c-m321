@@ -23,6 +23,12 @@ services:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: ${RABBITMQ_USER}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      # Der chat-service liest den Verlauf aus Postgres, nur lesend (Spezifikation 3.1).
+      # Kein depends_on auf postgres: Senden und Stream laufen auch ohne Datenbank.
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     depends_on:
       rabbitmq:
         condition: service_healthy

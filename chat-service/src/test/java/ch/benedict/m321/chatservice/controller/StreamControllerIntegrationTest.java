@@ -1,10 +1,12 @@
 package ch.benedict.m321.chatservice.controller;
 
+import ch.benedict.m321.chatservice.PostgresTestContainer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.testcontainers.containers.RabbitMQContainer;
@@ -29,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * mit Last-Event-ID (Spezifikation 2.2 und 4.6, Szenarien S3 und S7).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ContextConfiguration(initializers = PostgresTestContainer.PropertiesInitializer.class)
 @Testcontainers
 class StreamControllerIntegrationTest {
 
