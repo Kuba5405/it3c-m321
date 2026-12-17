@@ -186,7 +186,21 @@ Schritt 1. Zeigt ein Test etwas anderes als die Spezifikation, ist das ein Eintr
 `chat-service` mit `mvn -pl chat-service test`. Weil die Tests nach Schritt 1 gleich grün sein können, ersetzt die
 **Gegenprobe** den roten Start: ohne die beiden Einstellungen ist der `INSERT`-Test rot, mit ihnen grün.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Gemessen: Beide neuen Tests grün, alle 56 Tests des `chat-service` grün, `check-code-rules.sh chat-service` `PASS`.
+- Gegenprobe: Ohne `readOnlyMode=always` und `read-only: true` schlug der `INSERT`-Test fehl («Der INSERT hätte
+  abgelehnt werden müssen»). Danach beide Zeilen wieder eingesetzt, `application.yml` ist unverändert. Nicht getrennt
+  gemessen, welche der beiden Einstellungen allein reicht.
+- Nebenwirkung in der Gegenprobe: Der durchgegangene `INSERT` hinterliess eine Zeile, darum schlug dort auch der
+  `SELECT`-Test fehl (erwartet 0, war 1).
+- Spezifikation 3.1 bestätigt: Der Dienst startet ohne erreichbaren Postgres, der Pool öffnet die erste Verbindung erst
+  beim ersten Zugriff.
+- Korrigiert nach der Regelprüfung: `assertThrows` (Lambda) ersetzt durch `try`/`catch` mit `fail`, die Klasse mit
+  mehrzeiliger Annotation bekam eine kleine Initializer-Klasse, damit der Kommentar direkt über der Klasse steht.
+- Test ohne Container, damit er beweist, dass der Dienst ohne Datenbank startet. Der `INSERT`-Test erwartet eine
+  Ausnahme, das `fail` macht den Fall «Schreiben geht» sichtbar. Die Gegenprobe zeigt, dass der Test wirklich die
+  Einstellungen prüft, denn ein grüner Test könnte auch bedeuten, dass er nichts prüft.
 ---
 
 ## Schritt 3: Verlauf-Abfrage
