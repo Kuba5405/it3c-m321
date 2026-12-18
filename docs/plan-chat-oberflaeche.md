@@ -789,7 +789,39 @@ Layout). Das eigentliche Scrollen prüft der Handgriff im Browser (7.3, 7.6).
 **Test:** `MessageList.test.tsx`, `docker build --target test --progress=plain web-ui`. **Zuerst rot**, dann grün.
 Dazu `scripts/check-code-rules.sh web-ui`.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Rot gezeigt: Vitest direkt in einem Node-Container, beide Importe fehlten (`Failed to resolve import
+  "./isNearBottom"` und `"./MessageList"`), die 68 bisherigen Tests blieben grün.
+- Gemessen: `docker build --target test` Exit `0`, 79 Tests bestanden (5 in `isNearBottom.test.ts`, 6 in
+  `MessageList.test.tsx`), `scripts/check-code-rules.sh web-ui` sechs `PASS` bei 26 Dateien. Geprüft ist:
+  `isNearBottom` ist bei 0 Pixel Abstand wahr, bei genau 50 wahr, bei 51 falsch, ganz oben falsch und wahr, wenn alles
+  ins Fenster passt. Die Liste zeigt die Nachrichten in der übergebenen Reihenfolge und sortiert nie nach `sentAt`
+  (Test mit einer neueren Nachricht vor einer älteren). Unten und neue Nachricht: `scrollTop` wird auf `scrollHeight`
+  gesetzt. Weiter oben: bleibt stehen. Der Zähler `jumpToBottomCount` springt auch von oben ganz nach unten.
+- Drei Gegenproben, je eine Sicherung ausgebaut, je genau ein Test rot, die Dateien danach unverändert
+  wiederhergestellt (`cmp`): Immer mitscrollen macht `stays where it is when the person has scrolled up` rot. Grenze
+  51 statt 50 macht `is false at 51 pixels from the bottom` rot. Nach `sentAt` sortieren macht `never sorts by sentAt`
+  rot.
+- Abweichung vom Plan: Der Plan sagt, in jsdom lasse sich nur die reine Funktion prüfen. Zusätzlich ist das Scrollen
+  der Liste geprüft, indem der Test für das Element feste Werte für `scrollTop`, `clientHeight` und `scrollHeight`
+  vorgibt (`fakeLayout`). Das prüft die Logik der Liste, aber nicht echtes Scrollen.
+- Entscheide von mir: «War unten» merkt sich die Liste bei jedem Scrollen in `wasAtBottom`. Der Weg zum Springen ist
+  ein Zähler `jumpToBottomCount` als Eigenschaft, der Chat-Bildschirm erhöht ihn nach dem Laden des Verlaufs
+  (Schritt 16). Die Bubbles entstehen in einer `for`-Schleife statt mit `.map`.
+- Korrigiert nach der Regelprüfung: Die `get`/`set`-Pfeile im Test hatten keinen Kommentar direkt darüber, jetzt sind
+  es benannte Funktionen mit Kommentar.
+- Nicht gemessen: Echtes Scrollen im Browser (Schritt 21, 7.3 und 7.6), der Zeitpunkt des Springens beim Laden, das
+  Verhalten, wenn die Person genau beim Eintreffen einer Nachricht scrollt, und ob `useEffect` im echten Browser vor
+  dem Zeichnen läuft (ein kurzes Flackern wäre möglich).
+- Die Liste merkt sich bei jedem Scrollen, ob sie unten ist, weil React die neue Nachricht zuerst zeichnet und die
+  Liste danach schon länger ist. Würde sie erst dann fragen, wäre der Abstand grösser als 50 Pixel, und sie scrollte
+  nicht mit. Jakubs Antwort war richtig in der Richtung («würde nicht mitscrollen»), der Grund mit dem Zeitpunkt kam
+  von mir.
+- Sortiert wird nie: Der Verlauf kommt schon chronologisch, der Stream hängt unten an. Die `sentAt` haben im Stream
+  neun und im Verlauf sechs Nachkommastellen, ein Sortieren danach wäre nicht sicher.
+- `isNearBottom` ist eine reine Funktion in einer eigenen Datei, weil sie nur Zahlen braucht und kein echtes
+  UI-Element. Der zweite Teil, was die Gegenprobe mit 51 zeigt (der Test prüft die Grenze wirklich), kam von mir.
 ---
 
 ## Schritt 15: Eingabe und Senden
