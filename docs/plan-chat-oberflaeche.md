@@ -473,7 +473,23 @@ brauchen sie, und S3 hängt an der `senderId`: Zwei neue Fenster müssen zwei ve
 **Test:** `rooms.test.ts` und `session.test.ts` (neu), `docker build --target test --progress=plain web-ui`.
 **Zuerst rot**, dann grün. Dazu `scripts/check-code-rules.sh web-ui`.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Rot gezeigt: Vitest direkt in einem Node-Container, beide neuen Testdateien scheiterten mit `Failed to resolve import
+  "./rooms"`, der alte App-Test blieb grün. So kam der Fehler vom Test selbst und nicht vom Typprüfer im Build.
+- Gemessen: `docker build --target test` Exit `0`, 12 Tests bestanden (2 in `rooms.test.ts`, 9 in `session.test.ts`, 1 in
+  `App.test.tsx`), `scripts/check-code-rules.sh web-ui` sechs `PASS` bei 9 Dateien.
+- Entscheide von mir: «Leer» ist ein leerer Text (`''`), nicht `null`, damit «nicht angemeldet» im Code einfach
+  `getSenderName() === ''` heisst. `getOpenRoomId()` prüft nicht, ob der gespeicherte Raum in der Liste vorkommt (stand
+  nicht im Auftrag, heute schreibt nur die Seite selbst eine UUID aus der Liste). Die Schlüssel stehen als Konstanten
+  oben in `session.ts`.
+- Die `senderId` liegt im `sessionStorage` des Tabs. Ein Neuladen behält sie, ein neuer Tab bekommt eine neue. Wäre sie
+  immer gleich, hätte man bei zwei Fenstern nicht zwei verschiedene «Konten» und würde Nachrichten nur an sich selbst
+  schicken (S3).
+- Das `sessionStorage.clear()` mitten im Test bildet einen frisch geöffneten Tab nach, zum Beispiel einen zweiten Tab
+  oder einen geschlossenen und neu geöffneten.
+- Die Raumliste steht fest im Code der Seite, weil die Datenbank keine Räume kennt, nur ihre UUIDs. Die Namen stehen
+  allein in `rooms.ts`, ohne neue Tabelle und ohne weiteren Aufruf.
 
 ---
 
