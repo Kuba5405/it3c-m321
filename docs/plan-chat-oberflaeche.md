@@ -1290,8 +1290,8 @@ Spezifikation (30 Sekunden, 1 Sekunde Wartezeit, `502`, Wartezeit bei ausgefalle
 - [x] `mvn clean test` im Wurzelverzeichnis: alles grün
 - [x] `scripts/check-code-rules.sh web-ui`, `… chat-service` und `… batch-writer`: `PASS` (S8)
 - [x] Tabelle 7.11 der Spezifikation ausgefüllt, Liste «Noch nicht gemessen» in 8.2 nachgeführt
-- [ ] `git status --short` sauber, `git ls-files | grep -E '(^|/)\.env$|node_modules'` ohne Ausgabe
-- [ ] `git tag bewertung-3 && git push origin bewertung-3`
+- [x] `git status --short` sauber, `git ls-files | grep -E '(^|/)\.env$|node_modules'` ohne Ausgabe
+- [x] `git tag bewertung-3 && git push origin bewertung-3`
 
 ---
 
