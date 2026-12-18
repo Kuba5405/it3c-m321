@@ -633,7 +633,7 @@ Die Tests zu den 2 Sekunden und der 1 Sekunde laufen mit angehaltener Uhr, nicht
   for a room that is no longer open` rot. Wartezeit 0 statt 1000 ms macht `fetches the history 1 second after onopen
   and not earlier` rot. `stopStream()` bei `onerror` raus macht `closes the stream on onerror and reports the lost
   connection` rot.
-- Entscheide von mir: Die Verbindung meldet dem Bildschirm über ein `RoomConnectionListener`-Objekt fünf Dinge
+- Entscheide von mir: Die Verbindung meldet dem Bildschirm über ein `RoomConnectionListener`-Objekt fünf Dinge (in Schritt 19 kam ein sechstes dazu)
   (`onMessagesChanged`, `onConnected`, `onConnectionLost`, `onHistoryLoaded`, `onHistoryFailed`) und kennt kein React.
   Der Zähler `generation` erkennt späte Antworten und Zeitgeber nach einem Raumwechsel oder Neuverbinden. `openRoom`
   leert die Liste und meldet das mit `onMessagesChanged`, zwei Tests setzen deshalb den Zähler des Spions zurück.
@@ -998,8 +998,9 @@ paar Wechseln alle 6 Verbindungen belegt.
   Meldungen und Sprungzähler beginnen neu. Ein Klick-Handler für alle 8 Knöpfe, die UUID steht am Knopf
   (`data-room-id`).
 - Korrigiert: Ich hatte zuerst eine Prüfung «Klick auf den offenen Raum tut nichts». Die Gegenprobe zeigte, dass der
-  Test auch ohne sie grün bleibt, denn derselbe `key` baut nichts neu. Ich habe die Prüfung gestrichen und den
-  Kommentar angepasst.
+  Test auch ohne sie grün bleibt, denn derselbe `key` baut nichts neu. Ich habe die Prüfung im Code gestrichen und den
+  Kommentar angepasst. Der Test `does nothing when the open room is clicked again` blieb als Beschreibung des
+  gewollten Verhaltens stehen. Er schützt aber nichts, denn er bleibt auch ohne die Prüfung grün.
 - Abweichung vom Plan: Der Plan nennt den «Handgriff aus 7.4 mit Anna, Ben und Cleo». Gemacht ist er mit einem Tab und
   `curl`, nicht mit drei Fenstern.
 - Nicht gemessen: Die drei Fenster aus 7.4, ob Chrome nach dem Wechsel wirklich nur eine Verbindung offen hat (gesehen
@@ -1253,6 +1254,22 @@ Spezifikation (30 Sekunden, 1 Sekunde Wartezeit, `502`, Wartezeit bei ausgefalle
   veröffentlichen, sonst erreicht man die Seite nicht, und die alte Prüfung stammte aus der Zeit vor dem Gateway.
   Präzisiert von mir: veröffentlicht ist 8080 des Rechners (Port 80 im Container), und die vierte Prüfung liest die
   zusammengesetzte Konfiguration, nicht die Datei.
+- Nachtrag, Aufräumen nach dem Durchlauf: Ein Subagent hat aus dem Code und den Dokumenten eine Reviewmappe (Artifact,
+  privat) gebaut und dabei Unstimmigkeiten gemeldet. Ich habe sechs davon im Repository nachgeprüft, alle stimmten:
+  «12 passed» und der Stand-Commit `40b5a3d` in der Spezifikation, «fünf» Meldewege in Schritt 11, der Test
+  `does nothing when the open room is clicked again` neben der Aussage «Prüfung gestrichen» in Schritt 17, der Kommentar
+  zu `Last-Event-ID` im `StreamController` und der «load-generator» im `MessageController`. Der letzte ist kein Fehler:
+  Er ist in `PLANUNG.md` als späterer Dienst geplant. Korrigiert sind die Spezifikation (Stand, Beispielzeile, englische
+  Titel der Pflichttests, Gateway-Satz in 8.1, Zeile für `RoomChat.tsx` in 3.3), die Felder bei Schritt 11 und 17 und
+  Kommentare in Java, SQL und CSS (nur Kommentare, per `git diff` geprüft). Danach: Seite 157 Tests, Vite-Build, Java 70
+  und 46, Regelprüfung PASS. Bewusst nicht geändert: die Aussagen «Meldungen in `ChatScreen`» in den Schritten 15 und 16
+  (zu dem Zeitpunkt stimmten sie, Schritt 17 verschob sie), die README-Beispiele mit der `roomId …0001` (funktionieren
+  mit jeder UUID). Nicht geprüft: Ob der Test aus Schritt 17 rot würde, wenn jemand den `key` ändert. Jakub (sinngemäss):
+  Testtitel sind Code und gehören laut Projektregeln auf Englisch, also wurde die ältere deutsche Spezifikation an die
+  laufenden Tests angepasst. Der Test beweist nur das gewünschte Nichtstun, ohne die entfernte Logik abzusichern, weil
+  React bei gleichem `key` nichts neu baut. Die Seite lädt statt `Last-Event-ID` die letzten 50 Nachrichten aus der
+  Datenbank nach und verhindert Duplikate per `id`-Prüfung, weil sie die Verbindung selbst schliesst und der Puffer des
+  Servers nach einem Neustart leer wäre.
 - Jakubs Antworten: Bei S7 bleibt der Text im Feld, «damit die Nachricht nicht verloren geht, wenn der Chat-Dienst sie
   nie hätte annehmen können». Ergänzt von mir: Die eigene Nachricht erscheint in der Liste erst, wenn sie über den
   Stream zurückkommt. Ohne Postgres «braucht der chat-service die Datenbank nicht, er kann Daten trotzdem verteilen»
