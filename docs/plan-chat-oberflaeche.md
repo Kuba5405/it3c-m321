@@ -427,7 +427,29 @@ der Seite.
 6. `docker compose restart chat-service`, dann ein `POST` über das Gateway: Er klappt wieder, ohne dass das Gateway neu
    gestartet wurde (Auflösung des Namens, `resolver`).
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Gemessen, alle sechs Punkte aus «Test»: `docker compose up -d --build` Exit `0`, alle Dienste laufen, `postgres` und
+  `rabbitmq` «healthy». Genau eine Zeile mit `->`: `it3c-m321-gateway-1 0.0.0.0:8080->80/tcp, [::]:8080->80/tcp`
+  (Port 8080 war vorher frei). `curl -s http://localhost:8080` enthält `<title>Gadu Chat</title>`. Drei `POST` über
+  `/api/messages` gaben je `202`, nach 1 Sekunde gab `GET /api/messages?...&limit=50` «Erste», «Zweite», «Dritte» in
+  dieser Reihenfolge (`200`, `sentAt` aufsteigend, Feldnamen wie in 2.2), vorher war der Verlauf `[]`. Der ruhige
+  Stream auf den Raum Coding lief 1:30,01 Minuten und endete mit `Exit: 28`, die erste Zeile `: connected` kam an.
+  Nach `docker compose restart chat-service` gab ein `POST` sofort `502` und eine Sekunde später `202`, das Gateway
+  wurde nicht neu gestartet («Up 2 minutes»).
+- Nicht gemessen: das `504` nach 60 Sekunden bei hängendem `chat-service`, das `502` bei gestopptem Dienst über
+  längere Zeit, und ob die Seite im Browser ankommt (sie zeigt bisher nur den Titel, das folgt in Schritt 21).
+- Kommentare in `docker-compose.yml` nachgeführt: oben nennt sie jetzt alle Dienste, die alte Aussage «KEINE
+  Port-Freigabe» ist durch einen Hinweis beim `gateway` ersetzt. `.env.example` blieb unverändert.
+- Die Vorgabe des Projekts: Nur die Web-App ist von aussen über localhost erreichbar, alle anderen Container
+  veröffentlichen keine Ports. Die Dienste erreichen sich untereinander über das interne Netz `chat-net` und brauchen
+  dafür keine Ports.
+- Der `resolver` fragt den Docker-Namensdienst alle 5 Sekunden neu, weil der `chat-service` nach einem Neustart eine
+  neue Adresse bekommen kann. Das wirkt nur, wenn das Ziel in `proxy_pass` eine Variable ist (`$chat_service`).
+- Der Stream bekommt `proxy_read_timeout 1h`, weil er lange offen und oft ruhig ist und nicht nach 60 Sekunden Stille
+  gekappt werden soll. Bei Senden und Verlauf gilt absichtlich der Standard von 60 Sekunden: Hängt der `chat-service`,
+  antwortet das Gateway nach 60 Sekunden mit `504`. Korrigiert: `proxy_buffering off` hat damit nichts zu tun, es sorgt
+  dafür, dass nginx jedes Ereignis des Streams sofort weitergibt, statt es zu sammeln.
 
 ---
 

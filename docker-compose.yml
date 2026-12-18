@@ -1,5 +1,5 @@
-# Ausbaustufe 2: Broker, chat-service, Datenbank und batch-writer.
-# Keycloak und web-gateway kommen in den folgenden Schritten dazu.
+# Broker, chat-service, Datenbank, batch-writer, Web-Seite (web-ui) und Gateway.
+# Keycloak kommt in einem folgenden Schritt dazu.
 services:
 
   rabbitmq:
@@ -84,8 +84,27 @@ services:
     networks:
       - chat-net
 
-# KEINE Port-Freigabe in dieser Datei. Der einzige offene Port des
-# Gesamtsystems gehört später dem web-gateway.
+  # Die Seite im Browser: React, gebaut und von nginx ausgeliefert. Kein Port nach aussen,
+  # der Browser erreicht sie nur über das gateway.
+  web-ui:
+    build: web-ui
+    networks:
+      - chat-net
+
+  # Die einzige Tür von aussen. Dieser Dienst veröffentlicht als EINZIGER einen Port:
+  # http://localhost:8080. Alle anderen Dienste haben bewusst kein ports:.
+  # depends_on legt nur die Reihenfolge beim ersten Start fest. Startet ein Dienst später neu,
+  # findet nginx ihn über den resolver wieder (gateway/nginx.conf).
+  gateway:
+    build: gateway
+    ports:
+      - "8080:80"
+    depends_on:
+      - web-ui
+      - chat-service
+    networks:
+      - chat-net
+
 networks:
   chat-net:
     name: chat-net
