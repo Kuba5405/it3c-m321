@@ -363,7 +363,29 @@ fälschlich alles bestehen, weil es dort nichts zu prüfen findet.
    Repository.
 3. `scripts/check-code-rules.sh` und `scripts/check-code-rules.sh chat-service` verhalten sich wie vor dem Schritt.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Vorher gemessen: `scripts/check-code-rules.sh web-ui` meldete überall `PASS` (auch «1 Dateien geprüft»), selbst mit
+  einer Probedatei voller Verstösse.
+- Gemessen: Für `web-ui` sechs `PASS` und Exit-Code `0` (5 TypeScript-Dateien). Vier Proben (Funktion ohne Kommentar,
+  Kette `.filter(x).map(y)` auch über mehrere Zeilen, `.reduce`, `dangerouslySetInnerHTML`) geben je `FAIL` und
+  Exit-Code `1`. Die Proben lagen nur kurz da und sind gelöscht. Die alte Fassung aus Git und die neue geben für
+  `[]`, `chat-service`, `batch-writer --strict` und `chat-service --strict` dieselben Exit-Codes und dieselbe Ausgabe.
+  `docker build --target test web-ui` bleibt grün.
+- Gefunden und korrigiert: Die neue Prüfung fand gleich einen Verstoss im eigenen Test aus Schritt 5, über `it(...)`
+  fehlte der Kommentar. Er steht jetzt in `App.test.tsx`.
+- Entscheide von mir: Die Java-Regeln laufen nur bei Ordnern mit Java-Dateien, die TypeScript-Regeln nur bei `.ts` und
+  `.tsx`. Ordner ohne beides werden wie bisher als Java geprüft. Das `if` um den Java-Teil ist nicht neu eingerückt,
+  damit der Java-Code Zeile für Zeile gleich bleibt. Die bekannten Grenzen stehen im Kopf des Skripts.
+- Nicht gemessen: Wie das Skript bei echtem React-Code mit JSX reagiert (zum Beispiel `.map` in einer Liste). Das
+  zeigt sich ab Schritt 8.
+- Der Kommentar muss in der Zeile direkt über der Funktion stehen. Dürfte eine Leerzeile dazwischen stehen, könnte ein
+  Kommentar, der zu etwas ganz anderem gehört, für die nächste Funktion mitzählen.
+- Das Wort «stream» wird in `web-ui` nicht verboten: Verboten sind in TypeScript nicht Wörter, sondern Ketten wie
+  `.filter().map()` und `.reduce`, und die Seite öffnet einen Event-Stream.
+- Ein Skript, das alles verspricht, aber Lücken hat, gibt falsche Sicherheit, denn `PASS` hiesse dann «nichts
+  gefunden» und nicht «alles in Ordnung». Eine Stelle, die es übersieht: eine Methode in einer Klasse, die weder
+  `function` noch `=>` enthält.
 
 ---
 
