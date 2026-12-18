@@ -72,3 +72,36 @@ queue_messages() {
     value=$(docker compose exec -T rabbitmq rabbitmqctl list_queues name messages 2>/dev/null | awk -v queue="$1" '$1 == queue {print $2}')
     echo "${value:-0}"
 }
+
+# Prüft die Regel «nur das Gateway ist von aussen erreichbar»: Genau ein Container
+# veröffentlicht einen Port, es ist das gateway, und es ist Port 8080. In
+# docker-compose.yml gibt es dann auch genau einen Schlüssel "ports:" (Wörter in
+# Kommentaren zählen nicht). Warum nicht mehr «kein Port»: Seit dem Gateway
+# (Bewertung 3) ist Port 8080 gewollt, jeder weitere Port wäre ein Fehler.
+# Gibt 0 zurück, wenn die Regel stimmt, sonst 1. Die gemessenen Werte stehen
+# danach in PORT_DETAILS, damit die Fehlermeldung sie nennen kann.
+only_gateway_publishes_a_port() {
+    local published_lines
+    local gateway_ports
+    local ports_keys
+    local published_in_config
+    published_lines=$(docker compose ps --format '{{.Ports}}' | grep -c -e '->')
+    gateway_ports=$(docker compose ps gateway --format '{{.Ports}}')
+    ports_keys=$(grep -c -E '^[[:space:]]+ports:' docker-compose.yml)
+    published_in_config=$(docker compose config | grep -c published)
+    PORT_DETAILS="veröffentlicht=$published_lines (erwartet 1), gateway=[$gateway_ports] (erwartet 8080->80), ports-Schlüssel=$ports_keys (erwartet 1), published in config=$published_in_config (erwartet 1)"
+    if [ "$published_lines" -ne 1 ]; then
+        return 1
+    fi
+    case "$gateway_ports" in
+        *"8080->80"*) ;;
+        *) return 1 ;;
+    esac
+    if [ "$ports_keys" -ne 1 ]; then
+        return 1
+    fi
+    if [ "$published_in_config" -ne 1 ]; then
+        return 1
+    fi
+    return 0
+}

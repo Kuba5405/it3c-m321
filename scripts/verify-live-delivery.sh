@@ -9,8 +9,9 @@
 # Die Szenarien laufen in dieser Reihenfolge auf DEMSELBEN Stack, ohne Aufräumen
 # dazwischen. Nur ganz am Anfang wird der Stack samt Datenträger gelöscht (S2).
 #
-# Die SSE-Clients sind kleine curl-Container im Netz chat-net. Port 8080 ist nicht
-# veröffentlicht, also gibt es nur diesen Weg zum Endpunkt GET /stream. Jede Instanz
+# Die SSE-Clients sind kleine curl-Container im Netz chat-net. Der Port des chat-service
+# (8080 im Docker-Netz) ist nicht veröffentlicht, also gibt es nur diesen Weg zum
+# Endpunkt GET /stream (das Gateway leitet ihn nur unter /api/stream weiter). Jede Instanz
 # wird einzeln über ihre IP angesprochen, nicht über den Docker-DNS-Namen (der würde
 # irgendeine der beiden wählen).
 #
@@ -192,9 +193,11 @@ for service in rabbitmq postgres chat-service batch-writer; do
         echo "      $service: $state"
     fi
 done
-published=$(docker compose ps --format '{{.Ports}}' | grep -c -e '->')
-published_in_config=$(docker compose config | grep -c published)
-declared=$(grep -c "ports" docker-compose.yml)
+if only_gateway_publishes_a_port; then
+    ports_ok=0
+else
+    ports_ok=1
+fi
 # Noch KEINE Nachricht gesendet: die Instanzqueue muss trotzdem schon da sein.
 if wait_until 60 has_live_queues 1; then
     queue_ok=0
@@ -202,11 +205,11 @@ else
     queue_ok=1
 fi
 bindings=$(live_bindings)
-if [ "$running" -eq 4 ] && [ "$published" -eq 0 ] && [ "$published_in_config" -eq 0 ] && [ "$declared" -eq 0 ] \
+if [ "$running" -eq 4 ] && [ "$ports_ok" -eq 0 ] \
     && [ "$queue_ok" -eq 0 ] && [ "$bindings" -eq 1 ]; then
-    report S2 "4 Dienste laufen, kein Port veröffentlicht, 1 Instanzqueue mit 1 Consumer und 1 Bindung vor der ersten Nachricht" 0
+    report S2 "4 Dienste laufen, nur das Gateway veröffentlicht einen Port (8080), 1 Instanzqueue mit 1 Consumer und 1 Bindung vor der ersten Nachricht" 0
 else
-    report S2 "laufend=$running (erwartet 4), veröffentlicht=$published/$published_in_config, ports-Zeilen=$declared, Instanzqueues mit 1 Consumer=$(live_queues_with_one_consumer) (erwartet 1), Bindungen=$bindings" 1
+    report S2 "laufend=$running (erwartet 4), $PORT_DETAILS, Instanzqueues mit 1 Consumer=$(live_queues_with_one_consumer) (erwartet 1), Bindungen=$bindings" 1
 fi
 
 # ---------------------------------------------------------------- S3

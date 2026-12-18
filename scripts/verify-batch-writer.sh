@@ -126,12 +126,15 @@ for service in rabbitmq postgres chat-service batch-writer; do
         echo "      $service: $state"
     fi
 done
-published=$(docker compose ps --format '{{.Ports}}' | grep -c -e '->' )
-declared=$(grep -c "ports" docker-compose.yml)
-if [ "$running" -eq 4 ] && [ "$published" -eq 0 ] && [ "$declared" -eq 0 ]; then
-    report S2 "4 Dienste laufen, kein Port veröffentlicht" 0
+if only_gateway_publishes_a_port; then
+    ports_ok=0
 else
-    report S2 "laufend=$running (erwartet 4), veröffentlicht=$published, ports-Zeilen=$declared (erwartet 0)" 1
+    ports_ok=1
+fi
+if [ "$running" -eq 4 ] && [ "$ports_ok" -eq 0 ]; then
+    report S2 "4 Dienste laufen, nur das Gateway veröffentlicht einen Port (8080)" 0
+else
+    report S2 "laufend=$running (erwartet 4), $PORT_DETAILS" 1
 fi
 
 # ---------------------------------------------------------------- S3

@@ -1241,6 +1241,18 @@ Spezifikation (30 Sekunden, 1 Sekunde Wartezeit, `502`, Wartezeit bei ausgefalle
   hängendem `chat-service`, der Zeitunterschied der Java-Tests durch den Postgres-Container (kein Vergleichswert),
   Jakubs S3-Zeiten mit der Stoppuhr (er nannte «Millisekunden») und der Name `<b>dora</b>` (von Jakub geprüft, nicht
   von mir). Der Stack in dieser Abnahme läuft im Klon im Scratchpad-Ordner der Sitzung, nicht im Projektordner.
+- Nachtrag nach der Abnahme (ein neuer Durchlauf auf einem frischen Klon von `a9fdb9c`): `scripts/verify-batch-writer.sh`
+  und `scripts/verify-live-delivery.sh` scheiterten beide bei S2, weil die Prüfung «kein Port veröffentlicht» noch aus
+  der Zeit vor dem Gateway stammt (gemessen: `veröffentlicht=1`, `ports-Zeilen=2`, die zweite Zeile war ein Kommentar
+  mit dem Wort «ports»). Neu prüft `only_gateway_publishes_a_port` in `scripts/lib-verify.sh` vier Dinge: genau ein
+  veröffentlichter Port, es ist das `gateway` mit `8080->80`, genau ein Schlüssel `ports:` in der Datei, genau ein
+  `published` in `docker compose config`. Zwei Gegenproben im Klon (zusätzlicher Port bei `postgres`, Gateway ohne Port)
+  machten S2 rot, danach liefen beide Skripte durch (Exit 0, S2 bis S7 PASS). Nicht geprüft: dass jede der vier
+  Prüfungen einzeln etwas fängt. Jakub (sinngemäss): Es werden nur Zeilen mit Leerzeichen und dann `ports:` gezählt,
+  weil Kommentare das Wort auch enthielten. Jede der vier Prüfungen fängt etwas anderes. Das Gateway muss einen Port
+  veröffentlichen, sonst erreicht man die Seite nicht, und die alte Prüfung stammte aus der Zeit vor dem Gateway.
+  Präzisiert von mir: veröffentlicht ist 8080 des Rechners (Port 80 im Container), und die vierte Prüfung liest die
+  zusammengesetzte Konfiguration, nicht die Datei.
 - Jakubs Antworten: Bei S7 bleibt der Text im Feld, «damit die Nachricht nicht verloren geht, wenn der Chat-Dienst sie
   nie hätte annehmen können». Ergänzt von mir: Die eigene Nachricht erscheint in der Liste erst, wenn sie über den
   Stream zurückkommt. Ohne Postgres «braucht der chat-service die Datenbank nicht, er kann Daten trotzdem verteilen»
