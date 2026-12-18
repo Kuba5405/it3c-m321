@@ -8,9 +8,9 @@ Diese Spezifikation beschreibt die Chat-Oberfläche, das Gateway und einen Lese-
 Verlauf. Eine Mitschülerin soll die Oberfläche allein mit diesem Dokument bauen können.
 
 **Was gelesen und was gemessen ist.** Alles über den bestehenden Code stammt aus dem Quelltext
-(Stand des Codes: Commit `40b5a3d`). Gemessen ist noch nichts, das geht erst, wenn der Stack mit
-Oberfläche läuft. Was beim ersten Lauf zu messen ist, steht gesammelt in 8.2. Die Abschnitte davor
-sagen es nicht jedes Mal dazu.
+(Stand des Codes beim Schreiben: Commit `40b5a3d`, damals gab es die Oberfläche noch nicht).
+Gemessen wurde danach, am 18.12.2026 auf dem Stand `d8de679`. Das Ergebnis steht in 7.11, was
+gemessen wurde und was nicht, in 8.2. Die Abschnitte davor sagen es nicht jedes Mal dazu.
 
 ---
 
@@ -483,7 +483,8 @@ liegen daneben (`*.test.ts` oder `*.test.tsx`).
 | `smileys.ts` | `replaceSmileys` (6.1) |
 | `unreadTitle.ts` | Zähler und Blinken des Titels (6.2) |
 | `components/LoginScreen.tsx` | Anmeldung (4.1) |
-| `components/ChatScreen.tsx` | Chat mit Raumliste und Chatbereich (4.2) |
+| `components/ChatScreen.tsx` | Chat mit Raumliste und Chatbereich (4.2). Merkt sich den offenen Raum und gibt ihn dem Chatbereich als `key`, damit React beim Raumwechsel einen neuen baut |
+| `components/RoomChat.tsx` | Der Chatbereich für einen Raum: öffnet den Stream, zeigt den Verlauf, die Meldungen C bis F und die Eingabe, setzt den Titel des Tabs (6.2). Hat keine eigene Testdatei, getestet wird er über `ChatScreen.test.tsx` |
 | `components/RoomList.tsx` | Raumliste links |
 | `components/MessageList.tsx` | Nachrichtenliste mit Scrollen |
 | `components/MessageBubble.tsx` | Eine Nachricht mit Kopfzeile und Sprechblase |
@@ -1107,13 +1108,13 @@ docker build --target test --progress=plain web-ui
 ```
 
 **Erwartung:** Der Befehl endet mit Exit-Code `0`. Die Ausgabe nennt jeden Test mit Namen und einem
-Häkchen. Am Ende steht eine Zeile wie `Tests  12 passed (12)`, und das Wort `failed` kommt nicht
+Häkchen. Am Ende steht eine Zeile wie `Tests  157 passed (157)`, und das Wort `failed` kommt nicht
 vor. Darunter sind die beiden Tests, die Bewertung 3 verlangt:
 
 | Test | Was er prüft |
 |---|---|
-| **zeigt fremden Text als Text an** (S6) | Eine Nachricht mit `content` und `senderName` gleich `<img src=x onerror=alert(1)>` wird angezeigt. Der Text steht wörtlich da, und es gibt kein `img`-Element |
-| **zeigt nach einer Neuverbindung keine Nachricht doppelt** (S5) | Die Liste hat schon Nachrichten. Nach einer Neuverbindung kommen Nachrichten «seit dem Verbinden» und ein Verlauf, die sich mit der Liste und untereinander überschneiden. Danach steht jede `id` genau einmal da, in der Reihenfolge Verlauf, dann «seit dem Verbinden» (5.2) |
+| **`shows foreign text as plain text`** (S6) | Eine Nachricht mit `content` und `senderName` gleich `<img src=x onerror=alert(1)>` wird angezeigt. Der Text steht wörtlich da, und es gibt kein `img`-Element |
+| **`shows no message twice after reconnecting`** (S5) | Die Liste hat schon Nachrichten. Nach einer Neuverbindung kommen Nachrichten «seit dem Verbinden» und ein Verlauf, die sich mit der Liste und untereinander überschneiden. Danach steht jede `id` genau einmal da, in der Reihenfolge Verlauf, dann «seit dem Verbinden» (5.2) |
 
 Weitere Tests der Seite:
 
@@ -1195,8 +1196,7 @@ von Hand im Browser, «Claude» heisst im Browser-Fenster der App und mit Befehl
 
 - **Gateway:** In `PLANUNG.md` ist es ein `web-gateway` in Spring Boot mit WebSocket. Jetzt ist es ein
   nginx mit dem Namen `gateway`, weil der Stream schon SSE ist (siehe Tabelle). Die Tabelle «Stand» im
-  README nennt schon nginx, aber noch den alten Namen `web-gateway`. Beim Nachführen (5.8) wird die
-  Zeile in `gateway` umbenannt.
+  README hiess zuerst noch `web-gateway` und heisst seit Schritt 20 `gateway`.
 - **Reihenfolge:** In `PLANUNG.md` kommt der Login (Schritt 2) vor der Oberfläche. Jetzt kommt die
   Oberfläche zuerst, ohne Login, weil Bewertung 3 nur einen eingetippten Namen verlangt.
 
