@@ -615,7 +615,41 @@ sich jeder Fall prüfen, ohne dass ein Server oder echte Sekunden nötig sind.
 **Test:** `roomConnection.test.ts` (neu), `docker build --target test --progress=plain web-ui`. **Zuerst rot**, dann grün.
 Die Tests zu den 2 Sekunden und der 1 Sekunde laufen mit angehaltener Uhr, nicht mit echtem Warten.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Rot gezeigt: Vitest direkt in einem Node-Container, `roomConnection.test.ts` scheiterte mit `Failed to resolve import
+  "./roomConnection"`, die 32 bisherigen Tests blieben grün.
+- Gemessen: `docker build --target test` Exit `0`, 45 Tests bestanden (13 neue), `scripts/check-code-rules.sh web-ui`
+  sechs `PASS` bei 15 Dateien. Mit nachgebautem `EventSource` und angehaltener Uhr ist geprüft: Stream
+  `/api/stream?roomId=...` wird geöffnet, ein vorher offener geschlossen, die Liste beim Raumwechsel geleert. Verlauf
+  erst 1 Sekunde nach `onopen` (nach 999 ms kein Aufruf, nach 1000 ms einer). Live-Nachrichten erscheinen sofort, nach
+  dem Verlauf steht die Liste neu da (Verlauf, dann «seit dem Verbinden», jede `id` einmal). Bei `onerror` wird der
+  Stream geschlossen, «Verbindung weg» gemeldet und nach 2 Sekunden ein neuer `EventSource` ohne `Last-Event-ID`
+  geöffnet, danach alle 2 Sekunden weiter. Nach dem Neuverbinden gibt es «verbunden» und einen neuen Verlauf. Eine
+  späte Antwort für einen nicht mehr offenen Raum wird verworfen, ein Verlaufsfehler lässt den Stream offen, `close()`
+  stoppt alles.
+- Drei Gegenproben, je eine Schutzmassnahme ausgebaut, je genau ein Test rot, die Datei danach unverändert
+  wiederhergestellt (`cmp`): Prüfung «gehört die Antwort noch zur Verbindung?» raus macht `discards a history answer
+  for a room that is no longer open` rot. Wartezeit 0 statt 1000 ms macht `fetches the history 1 second after onopen
+  and not earlier` rot. `stopStream()` bei `onerror` raus macht `closes the stream on onerror and reports the lost
+  connection` rot.
+- Entscheide von mir: Die Verbindung meldet dem Bildschirm über ein `RoomConnectionListener`-Objekt fünf Dinge
+  (`onMessagesChanged`, `onConnected`, `onConnectionLost`, `onHistoryLoaded`, `onHistoryFailed`) und kennt kein React.
+  Der Zähler `generation` erkennt späte Antworten und Zeitgeber nach einem Raumwechsel oder Neuverbinden. `openRoom`
+  leert die Liste und meldet das mit `onMessagesChanged`, zwei Tests setzen deshalb den Zähler des Spions zurück.
+- Korrigiert nach der Regelprüfung (in meinem eigenen Test): Der Kommentar stand zwei Zeilen über einem Pfeil, und
+  Funktionstypen als Eigenschaften der nachgebauten Klasse wurden als Funktionen gezählt. Jetzt stehen benannte Typen
+  (`OpenHandler`, `MessageHandler`, `ErrorHandler`) und ein Kommentar direkt darüber.
+- Nicht gemessen: ein echter `EventSource` im Browser und ein echter Neustart (Schritt 21). Dass ein `close()` das
+  automatische Neuverbinden von Chrome wirklich verhindert, ist dokumentiert, aber nicht von mir gemessen.
+- Der Stream wird bei `onerror` selbst geschlossen und neu geöffnet, weil der Browser sonst von selbst neu verbindet
+  und dabei `Last-Event-ID` mitschickt. Kennt der Server die `id` nicht (zum Beispiel nach einem Neustart), antwortet er
+  mit `409`, und die Seite bleibt in einer Schleife hängen. Ein neuer `EventSource` schickt den Header nicht.
+- Der Stream wird vor dem Verlauf geöffnet, weil sonst eine Nachricht verloren gehen könnte, die genau dazwischen
+  gesendet wird. Die Seite wartet nach `onopen` 1 Sekunde, weil der `chat-service` `onopen` meldet, bevor er den
+  Stream für den Raum anmeldet. Holte die Seite den Verlauf sofort, könnte die Nachricht an beiden Stellen fehlen.
+- `generation` ist ein Zähler, der bei jedem Neuanfang um eins grösser wird. Ohne ihn baute eine späte Antwort aus
+  Raum A die Liste neu auf, nachdem die Person nach Raum B gewechselt hat, und in Raum B stünden Nachrichten aus A.
 
 ---
 
