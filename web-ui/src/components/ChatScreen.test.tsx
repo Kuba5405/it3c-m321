@@ -47,6 +47,8 @@ describe('ChatScreen', () => {
   beforeEach(() => {
     sessionStorage.clear();
     sessionStorage.setItem('senderId', OWN_SENDER_ID);
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.title = 'Gadu Chat';
     connection = { openRoom: vi.fn(), close: vi.fn() };
     vi.mocked(createRoomConnection).mockReset();
     vi.mocked(createRoomConnection).mockReturnValue(connection);
@@ -63,6 +65,12 @@ describe('ChatScreen', () => {
   function receive(message: ChatMessage) {
     addMessage(store, message);
     act(listener.onMessagesChanged);
+  }
+
+  // Meldet eine neue Nachricht aus dem Stream, so wie es die Verbindung tut. Das ändert nur den Titel
+  // des Tabs und keinen Zustand von React, darum braucht es kein act.
+  function announceStreamMessage(message: ChatMessage) {
+    listener.onNewStreamMessage(message);
   }
 
   // Tippt einen Text ins Eingabefeld.
@@ -332,5 +340,33 @@ describe('ChatScreen', () => {
       senderName: 'Jake',
       content: 'Hallo Gaming',
     });
+  });
+
+  // Eine neue fremde Nachricht aus dem Stream bei verstecktem Tab setzt die Zahl in den Titel (Spezifikation 6.2).
+  it('puts the count into the tab title for a foreign stream message while the tab is hidden', () => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+
+    announceStreamMessage(makeMessage('a', 'Hallo', 'foreign-sender-id'));
+
+    expect(document.title).toBe('(1) Gadu Chat');
+  });
+
+  // Eine eigene Nachricht aus dem Stream zählt nicht, auch bei verstecktem Tab.
+  it('does not put an own stream message into the tab title', () => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+
+    announceStreamMessage(makeMessage('a', 'Hallo', OWN_SENDER_ID));
+
+    expect(document.title).toBe('Gadu Chat');
+  });
+
+  // Beim Verlassen des Chatbereichs (zum Beispiel beim Raumwechsel) ist der Titel wieder «Gadu Chat».
+  it('resets the tab title when the room is left', () => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    announceStreamMessage(makeMessage('a', 'Hallo', 'foreign-sender-id'));
+
+    unmount();
+
+    expect(document.title).toBe('Gadu Chat');
   });
 });

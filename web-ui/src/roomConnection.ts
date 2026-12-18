@@ -11,7 +11,8 @@ const HISTORY_DELAY_MS = 1000;
 const RECONNECT_DELAY_MS = 2000;
 
 // Was die Verbindung dem Bildschirm meldet. Die Verbindung selbst kennt kein React: Sie
-// ruft nur diese fünf Funktionen auf, und der Bildschirm macht daraus Meldungen D, C und E.
+// ruft nur diese sechs Funktionen auf, und der Bildschirm macht daraus Meldungen D, C und E und den
+// blinkenden Tab.
 export type RoomConnectionListener = {
   // Die Nachrichtenliste hat sich geändert (neue Nachricht aus dem Stream, Liste neu aufgebaut oder geleert).
   onMessagesChanged: () => void;
@@ -23,6 +24,9 @@ export type RoomConnectionListener = {
   onHistoryLoaded: () => void;
   // Der Verlauf ist fehlgeschlagen. Meldung C erscheint, der Stream bleibt offen.
   onHistoryFailed: () => void;
+  // Eine neue Nachricht ist über den Stream gekommen (nicht aus dem Verlauf, und ihre id war noch nicht
+  // bekannt). Für den blinkenden Tab, der nur diese zählt (Spezifikation 6.2).
+  onNewStreamMessage: (message: ChatMessage) => void;
 };
 
 // Die zwei Dinge, die der Bildschirm mit der Verbindung tut: einen Raum öffnen und aufhören.
@@ -117,6 +121,7 @@ export function createRoomConnection(store: MessageStore, listener: RoomConnecti
       const isNew = addMessage(store, message);
       if (isNew) {
         listener.onMessagesChanged();
+        listener.onNewStreamMessage(message);
       }
     };
 

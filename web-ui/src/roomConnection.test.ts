@@ -101,6 +101,7 @@ describe('roomConnection', () => {
       onConnectionLost: vi.fn(),
       onHistoryLoaded: vi.fn(),
       onHistoryFailed: vi.fn(),
+      onNewStreamMessage: vi.fn(),
     };
     connection = createRoomConnection(store, listener);
   });
@@ -167,6 +168,43 @@ describe('roomConnection', () => {
 
     expect(idsOf(store)).toEqual(['live']);
     expect(listener.onMessagesChanged).toHaveBeenCalledTimes(1);
+  });
+
+  // Eine neue Nachricht aus dem Stream wird dem Bildschirm einzeln gemeldet (für den blinkenden Tab).
+  it('reports a new stream message with onNewStreamMessage', () => {
+    connection.openRoom(ROOM_A);
+    FakeEventSource.instances[0].triggerOpen();
+    const message = makeMessage('live', 'Live');
+
+    FakeEventSource.instances[0].triggerMessage(message);
+
+    expect(listener.onNewStreamMessage).toHaveBeenCalledTimes(1);
+    expect(listener.onNewStreamMessage).toHaveBeenCalledWith(message);
+  });
+
+  // Eine Nachricht, deren id schon in der Liste steht, ist nicht neu und wird nicht gemeldet.
+  it('does not report a stream message whose id is already known', () => {
+    connection.openRoom(ROOM_A);
+    FakeEventSource.instances[0].triggerOpen();
+
+    FakeEventSource.instances[0].triggerMessage(makeMessage('live', 'Live'));
+    FakeEventSource.instances[0].triggerMessage(makeMessage('live', 'Live'));
+
+    expect(listener.onNewStreamMessage).toHaveBeenCalledTimes(1);
+  });
+
+  // Der Verlauf und der Neuaufbau der Liste laufen nicht über onmessage und werden nie als neue
+  // Stream-Nachricht gemeldet, auch nicht die, die vorher schon live gemeldet wurde.
+  it('does not report history messages or the rebuilt list as new stream messages', async () => {
+    fetchMock.mockResolvedValue(fakeResponse(200, [makeMessage('h1', 'Verlauf 1'), makeMessage('live', 'Live')]));
+    connection.openRoom(ROOM_A);
+    FakeEventSource.instances[0].triggerOpen();
+    FakeEventSource.instances[0].triggerMessage(makeMessage('live', 'Live'));
+
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(idsOf(store)).toEqual(['h1', 'live']);
+    expect(listener.onNewStreamMessage).toHaveBeenCalledTimes(1);
   });
 
   // Nach dem Verlauf steht die Liste neu da: zuerst der Verlauf, dann «seit dem Verbinden», jede id einmal.

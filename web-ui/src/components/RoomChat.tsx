@@ -3,6 +3,7 @@ import { createMessageStore } from '../messageStore';
 import { createRoomConnection } from '../roomConnection';
 import { rooms } from '../rooms';
 import { getSenderId } from '../session';
+import { createUnreadTitle } from '../unreadTitle';
 import MessageInput from './MessageInput';
 import MessageList from './MessageList';
 import Notice from './Notice';
@@ -48,7 +49,7 @@ function findRoomName(roomId: string): string {
 // Der Chatbereich für genau einen Raum (Spezifikation 4.2, 4.3): setzt Kopf, Nachrichtenliste,
 // Eingabe und die Meldungen C bis F zusammen. Er hält die Verbindung (roomConnection.ts) und den
 // Speicher der Nachrichten (messageStore.ts), macht aber selbst keine Netzaufrufe. Die Verbindung
-// meldet ihm über fünf Funktionen, was passiert, und er macht daraus Meldungen. Der Speicher wird
+// meldet ihm über sechs Funktionen, was passiert, und er macht daraus Meldungen. Der Speicher wird
 // nur von messageStore.ts verändert. Er zeichnet sich bei jeder Änderung neu.
 //
 // Beim Raumwechsel wird er nicht umgebaut, sondern weggeworfen und neu erzeugt (ChatScreen gibt ihm
@@ -93,22 +94,26 @@ export default function RoomChat({ roomId, senderName }: RoomChatProps) {
   // Öffnet beim Start den Raum und gibt eine Funktion zurück, die beim Verlassen die Verbindung
   // schliesst. React ruft sie auf, wenn der Bildschirm verschwindet oder der Raum wechselt.
   function connect() {
+    const unreadTitle = createUnreadTitle(senderId);
     const listener = {
       onMessagesChanged: rerender,
       onConnected: handleConnected,
       onConnectionLost: handleConnectionLost,
       onHistoryLoaded: handleHistoryLoaded,
       onHistoryFailed: handleHistoryFailed,
+      onNewStreamMessage: unreadTitle.onStreamMessage,
     };
     const connection = createRoomConnection(store, listener);
     connection.openRoom(roomId);
-    // Räumt auf, wenn der Bildschirm verschwindet: schliesst Stream und Zeitgeber.
+    // Räumt auf, wenn der Bildschirm verschwindet: schliesst Stream und Zeitgeber und stellt den
+    // Titel des Tabs zurück.
     return function disconnect() {
       connection.close();
+      unreadTitle.stop();
     };
   }
 
-  useEffect(connect, [roomId, store]);
+  useEffect(connect, [roomId, store, senderId]);
 
   let historyFailedNotice = null;
   if (historyState === 'failed') {

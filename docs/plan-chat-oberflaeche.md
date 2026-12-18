@@ -1094,7 +1094,47 @@ eigene Nachrichten noch der Verlauf noch der Neuaufbau nach einer Neuverbindung.
 **Test:** `unreadTitle.test.ts`, `docker build --target test --progress=plain web-ui`. **Zuerst rot**, dann grün. Danach
 im Stack der Handgriff aus 7.10 (Annas Tab im Hintergrund, Ben sendet zwei Nachrichten).
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Rot gezeigt: Vitest direkt in einem Node-Container, der Import `./unreadTitle` fehlte, und 3 neue
+  `roomConnection`-Tests scheiterten (`expected "vi.fn()" to be called 1 times, but got 0 times`). Die bisherigen 142
+  Tests blieben grün.
+- Gemessen: `docker build --target test` Exit `0`, 157 Tests bestanden (9 in `unreadTitle.test.ts`, 3 neue in
+  `roomConnection.test.ts`, 3 neue in `ChatScreen.test.tsx`), `scripts/check-code-rules.sh web-ui` sechs `PASS` bei
+  38 Dateien. Geprüft ist, mit angehaltener Uhr und nachgebautem `document.hidden`: Eine fremde Nachricht bei
+  verstecktem Tab zeigt sofort `(1) Gadu Chat`, nach einer Sekunde `Gadu Chat`, nach zwei wieder `(1) Gadu Chat`, bei
+  zwei Nachrichten `(2)`. Eigene Nachrichten und jede Nachricht bei sichtbarem Tab zählen nicht (Titel bleibt, kein
+  Zeitgeber läuft). Wird der Tab sichtbar, ist der Zähler 0, der Wechsel gestoppt und der Titel `Gadu Chat`, danach
+  beginnt es wieder bei 1. Mit `stop()` ist alles weg, auch der Zeitgeber. `roomConnection` meldet eine Nachricht nur
+  dann als neue Stream-Nachricht, wenn ihre `id` neu ist, nicht Doppelte, nicht den Verlauf und nicht den Neuaufbau
+  der Liste. Der Chatbereich setzt den Titel und stellt ihn beim Verlassen zurück.
+- Fünf Gegenproben, je eine Sicherung ausgebaut, die Dateien danach unverändert wiederhergestellt (`cmp`): eigene
+  Nachrichten mitzählen, bei sichtbarem Tab zählen, beim Sichtbarwerden nicht zurücksetzen, Doppelte als neu melden,
+  `stop()` weglassen. Jede machte passende Tests rot.
+- Schwache Tests gefunden und behoben: Bei der Gegenprobe «bei sichtbarem Tab zählen» blieben alle Tests grün, und bei
+  «eigene Nachrichten mitzählen» wurde nur ein ChatScreen-Test rot. Meine zwei Tests warteten 3 Sekunden und prüften
+  dann `Gadu Chat`, aber der Wechsel steht nach 3 Sekunden zufällig wieder auf `Gadu Chat`. Jetzt prüfen sie sofort
+  nach der Nachricht den Titel und dass kein Zeitgeber läuft (`getTimerCount()` gleich 0). Danach wurden beide
+  Gegenproben rot.
+- Echter Stack (`web-ui` neu gebaut), 7.10 im Browser, Titel alle halbe Sekunde abgetastet: Nach zwei Nachrichten von
+  «Ben» im Hintergrund wechselte er `(1) Gadu Chat`, `(2) Gadu Chat`, `Gadu Chat`, `Gadu Chat`, `(2) Gadu Chat`,
+  `(2) Gadu Chat`, `Gadu Chat` im Takt von etwa einer Sekunde. Nach dem Sichtbarwerden blieb er auf `Gadu Chat`
+  (6 Messungen über 3 Sekunden).
+- Entscheide von mir: Ein sechster Meldeweg `onNewStreamMessage` in `roomConnection`: Nur die Verbindung kennt die
+  Antwort von `addMessage` («war neu?»), darum kann der Titel nie den Verlauf mitzählen. Die Zahl steht sofort da,
+  danach wechselt sie alle 1000 ms (die Spezifikation lässt den Start offen). Der Kommentar «fünf Funktionen» in
+  `RoomChat` ist auf «sechs» geändert.
+- Nicht gemessen: Das Verstecken war im Browser simuliert (`document.hidden` überschrieben und `visibilitychange`
+  ausgelöst), weil das Browser-Fenster, mit dem ich arbeite, Hintergrund-Tabs nicht als versteckt meldet. Ob das echte
+  Wechseln des Tabs wie erwartet auslöst, ist in 7.10 von Hand zu prüfen. Nicht gemessen sind ausserdem das
+  langsamere Blinken bei lange versteckten Tabs (Chrome drosselt Zeitgeber) und mehrere gleichzeitig offene Tabs.
+- Der Titel zählt nur Nachrichten aus `onmessage`, weil Nachrichten aus dem Verlauf schon da waren und für die Person
+  nichts Neues sind. Es zählen nur neue Nachrichten, die nach dem Weggehen vom Tab ankommen.
+- `roomConnection` meldet nur Nachrichten mit neuer `id`: Manche Nachrichten kommen sowohl live als auch im Verlauf,
+  und ohne den Check würden sie doppelt gezählt.
+- Die zwei Tests waren schwach, weil der Wechsel nach 3 Sekunden zufällig auf der Hälfte ohne Zahl stand. Korrektur
+  von mir: Die Tests failten dadurch nicht, sondern blieben grün, obwohl der Fehler eingebaut war. Sie hätten ihn also
+  nicht bemerkt.
 
 ---
 
