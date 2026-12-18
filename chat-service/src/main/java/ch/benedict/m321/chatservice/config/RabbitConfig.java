@@ -52,8 +52,8 @@ public class RabbitConfig {
      * Der Zustellweg. Fanout heisst: JEDE gebundene Queue bekommt eine
      * Kopie. Das ist genau richtig, weil jede chat-service-Instanz jede
      * Nachricht sehen muss — nur sie weiss, welche ihrer SSE-Clients im
-     * betroffenen Raum sitzen (siehe liveQueue). Sobald es ein web-gateway
-     * gibt, gilt dasselbe für jede seiner Instanzen mit WebSocket-Clients.
+     * betroffenen Raum sitzen (siehe liveQueue). Das Gateway (nginx) leitet
+     * nur weiter und bindet keine eigene Queue.
      */
     @Bean
     public FanoutExchange deliveryExchange() {

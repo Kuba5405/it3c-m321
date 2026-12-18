@@ -13,7 +13,8 @@ import java.util.UUID;
  * kann fremde Nachrichten überschreiben.
  *
  * @param roomId     der Raum, in den die Nachricht gehört
- * @param senderId   die sub-Kennung des Absenders aus Keycloak
+ * @param senderId   die Kennung des Absenders: später die sub-Kennung aus Keycloak, bis dahin
+ *                   eine zufällige UUID, die sich die Chat-Oberfläche im sessionStorage merkt
  * @param senderName der Anzeigename, damit die Historie lesbar bleibt
  * @param content    der Text der Nachricht
  */

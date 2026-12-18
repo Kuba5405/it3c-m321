@@ -1,5 +1,4 @@
-/* Erste Gestaltung der Seite: nur die Anmeldung. Der Chat bekommt seine Regeln in den
-   späteren Schritten. */
+/* Gestaltung der Seite: Anmeldung, Raumliste, Nachrichten und Eingabe. */
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
@@ -84,7 +83,7 @@ body {
 }
 
 /* Die Nachrichtenliste: Hier wird gescrollt, die Nachrichten stehen untereinander. Die Höhe
-   bestimmt der Chat-Bildschirm in Schritt 16. */
+   bestimmt der Chat-Bildschirm (ChatScreen). */
 .message-list {
   display: flex;
   flex-direction: column;

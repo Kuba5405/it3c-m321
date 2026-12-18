@@ -76,7 +76,7 @@ class MessagePublisherIntegrationTest {
     /** Jede Nachricht muss auch am Zustellweg (chat.delivery) ankommen. */
     @Test
     void publishesToDeliveryExchange() {
-        // Wir spielen ein web-gateway: eigene Queue an den Fanout binden.
+        // Wir spielen eine weitere Instanz, die ausliefert: eigene Queue an den Fanout binden.
         Queue gatewayQueue = new AnonymousQueue();
         rabbitAdmin.declareQueue(gatewayQueue);
 

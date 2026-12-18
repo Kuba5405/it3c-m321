@@ -26,9 +26,10 @@ import java.util.UUID;
 public class StreamController {
 
     /**
-     * Nach 30 Minuten beendet der Server die Verbindung. Der Browser
-     * verbindet dann mit Last-Event-ID neu und holt nach, was fehlt
-     * (Spezifikation 7, Punkt 2).
+     * Nach 30 Minuten beendet der Server die Verbindung. Ein Client, der dann
+     * mit Last-Event-ID neu verbindet, holt nach, was fehlt (Spezifikation 7,
+     * Punkt 2). Die Chat-Oberfläche macht das nicht: Sie verbindet ohne diesen
+     * Header und holt den Verlauf neu (Spezifikation der Chat-Oberfläche 5.5).
      */
     private static final long TIMEOUT_IN_MILLISECONDS = 1_800_000L;
 

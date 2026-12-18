@@ -15,7 +15,7 @@ CREATE TABLE message (
     -- kann das Duplikat erkennen.
     id          uuid        PRIMARY KEY,
     room_id     uuid        NOT NULL,
-    -- sub aus Keycloak
+    -- später die sub aus Keycloak, bis dahin eine zufällige UUID der Chat-Oberfläche
     sender_id   varchar     NOT NULL,
     -- Anzeigename, bewusst denormalisiert, damit die Historie auch nach dem
     -- Löschen eines Kontos lesbar bleibt
