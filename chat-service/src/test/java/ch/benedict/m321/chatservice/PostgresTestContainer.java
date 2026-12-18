@@ -3,6 +3,8 @@ package ch.benedict.m321.chatservice;
 import org.springframework.boot.test.util.TestPropertyValues;
 import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
@@ -61,6 +63,18 @@ public final class PostgresTestContainer {
         Path relativePath = Path.of("..", "postgres", "init.sql");
         Path absolutePath = relativePath.toAbsolutePath();
         return absolutePath.normalize();
+    }
+
+    /**
+     * Baut eine EIGENE, schreibende Verbindung zum Container, ohne readOnlyMode. Tests brauchen sie,
+     * um Testdaten in die Tabelle zu legen, denn die Verbindung des Dienstes ist nur lesend.
+     */
+    public static JdbcTemplate createWritingJdbcTemplate() {
+        DriverManagerDataSource dataSource = new DriverManagerDataSource();
+        dataSource.setUrl(POSTGRES.getJdbcUrl());
+        dataSource.setUsername(POSTGRES.getUsername());
+        dataSource.setPassword(POSTGRES.getPassword());
+        return new JdbcTemplate(dataSource);
     }
 
     /**

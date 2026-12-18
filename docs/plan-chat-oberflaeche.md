@@ -263,7 +263,27 @@ für die Seite keinen Verlauf. Die Prüfung der Parameter gehört in den Control
 **Test:** die neuen Tests in `MessageControllerIntegrationTest`. **Zuerst rot**, dann grün. Danach alle Tests des
 `chat-service`: `mvn -pl chat-service test`.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Rot gezeigt: Die 9 neuen Tests schlugen alle mit `405` fehl, weil es `GET /messages` noch nicht gab. Die 2 alten
+  POST-Tests blieben grün.
+- Gemessen: 11 Tests der Klasse grün, mit `clean` alle 70 Tests des `chat-service` grün, `check-code-rules.sh
+  chat-service` `PASS`. Getestet sind Reihenfolge, Standard 50, Kürzen auf 200, kleines `limit`, ungültiges `limit`
+  und `roomId` (`400`), leerer Raum, JSON-Feldnamen.
+- Ergänzung gegenüber dem Auftrag: `createWritingJdbcTemplate()` steht jetzt in `PostgresTestContainer`, damit der
+  Repository-Test (Schritt 3) und der Controller-Test dieselbe schreibende Verbindung benutzen und sie nicht doppelt
+  bauen.
+- Beobachtung: Ein Lauf ohne `clean` brach mit `failed to discover tests` ab (`NoClassDefFoundError: SseTestClient`),
+  Ursache waren gemischte, veraltete Dateien in `target/`, nicht der Code. Mit `mvn -pl chat-service clean test` ist
+  es weg.
+- Nicht gemessen: die `500`-Antwort bei ausgefallenem Postgres (kein eigener Code, kein Test) und der Endpunkt im
+  laufenden Stack (folgt in Schritt 7). In `ChatMessage.java` und `RabbitConfig.java` steht noch «web-gateway», nicht
+  Teil dieses Schritts.
+- `limit` ist ein `int`: `abc` und `1.5` lehnt Spring selbst mit `400` ab, weil die Umwandlung scheitert. `0` und `-1`
+  wären gültige Zahlen, darum prüft der Controller selbst auf mindestens 1 (Spezifikation 2.5).
+- Werte über 200 werden auf 200 gekürzt und nicht abgelehnt, weil die Zahl nicht falsch, sondern nur zu gross ist.
+- Die Methode gibt direkt `ChatMessage` zurück, denselben Record wie der Stream mit denselben Feldern. Eine zweite
+  Klasse wäre eine Doppelung, die auseinanderlaufen könnte.
 
 ---
 

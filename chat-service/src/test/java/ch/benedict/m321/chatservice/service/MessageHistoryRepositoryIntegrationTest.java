@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.context.ContextConfiguration;
 
 import java.time.Instant;
@@ -39,19 +38,10 @@ class MessageHistoryRepositoryIntegrationTest {
     private MessageHistoryRepository messageHistoryRepository;
 
     /** Eigene, schreibende Verbindung nur für die Testdaten. */
-    private final JdbcTemplate writingJdbcTemplate = createWritingJdbcTemplate();
+    private final JdbcTemplate writingJdbcTemplate = PostgresTestContainer.createWritingJdbcTemplate();
 
     /** Jeder Test bekommt einen frischen Raum, damit sich die Tests nicht in die Quere kommen. */
     private final UUID roomId = UUID.randomUUID();
-
-    /** Baut die schreibende Verbindung zum Test-Container, ohne readOnlyMode. */
-    private static JdbcTemplate createWritingJdbcTemplate() {
-        DriverManagerDataSource dataSource = new DriverManagerDataSource();
-        dataSource.setUrl(PostgresTestContainer.POSTGRES.getJdbcUrl());
-        dataSource.setUsername(PostgresTestContainer.POSTGRES.getUsername());
-        dataSource.setPassword(PostgresTestContainer.POSTGRES.getPassword());
-        return new JdbcTemplate(dataSource);
-    }
 
     /** Räumt auf: Die Tabelle soll für die anderen Testklassen wieder leer sein. */
     @AfterEach
