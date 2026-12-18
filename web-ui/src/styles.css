@@ -143,3 +143,68 @@ body {
   color: #000000;
   font-size: 0.875rem;
 }
+
+/* Der Chat-Bildschirm: links die Seitenleiste (1/6 der Breite), rechts der Chatbereich (5/6). */
+.chat-layout {
+  display: grid;
+  grid-template-columns: 1fr 5fr;
+  height: 100vh;
+}
+
+.sidebar {
+  padding: 1rem;
+  background: #e4e6ea;
+  overflow-y: auto;
+}
+
+.sidebar h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.own-name {
+  margin: 0.25rem 0 1rem;
+  overflow-wrap: anywhere;
+}
+
+/* min-width: 0 ist wichtig (Spezifikation 5.6): Ein Element in einem Grid oder Flex-Layout wird sonst
+   nie schmaler als sein längstes Wort. Ohne die Angabe würde ein langes Wort ohne Leerzeichen den
+   Chatbereich breiter machen, statt in der Sprechblase umzubrechen. */
+.chat-area {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.chat-header {
+  padding: 0.75rem;
+  font-weight: bold;
+  border-bottom: 1px solid #c9ccd1;
+}
+
+/* Die Meldungen C und D oben im Chatbereich haben etwas Abstand zum Rand. */
+.chat-area > .notice {
+  margin: 0.5rem 0.75rem 0;
+}
+
+/* Hier steht die Nachrichtenliste, und darüber bei Bedarf Meldung E oder F. Sie füllt den Platz
+   zwischen Kopf und Eingabe. */
+.message-area {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.message-area .message-list {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Meldung E und F in der Nachrichtenliste. */
+.list-hint {
+  margin: 0.75rem;
+  color: #555555;
+  text-align: center;
+}

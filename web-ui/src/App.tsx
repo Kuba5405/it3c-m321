@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import ChatScreen from './components/ChatScreen';
 import LoginScreen from './components/LoginScreen';
-import { getSenderName, setSenderName } from './session';
+import { getOpenRoomId, getSenderName, setSenderName } from './session';
 
 // Die Wurzel der Seite: zeigt die Anmeldung oder den Chat (Spezifikation 4.1). Steht schon ein
 // Name im sessionStorage (Neuladen des Tabs), wird die Anmeldung übersprungen.
@@ -16,7 +16,8 @@ export default function App() {
   }
 
   if (isLoggedIn) {
-    return <ChatScreen />;
+    const roomId = getOpenRoomId();
+    return <ChatScreen roomId={roomId} senderName={senderName} />;
   }
   return <LoginScreen onLogin={handleLogin} />;
 }

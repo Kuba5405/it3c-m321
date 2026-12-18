@@ -910,7 +910,45 @@ Raumwechsel getrennt davon zu bauen, hält diesen Schritt klein genug, um ihn zu
 Danach der Stack: `docker compose up -d --build`, im Browser `http://localhost:8080`, Namen eingeben. Ein Raum mit
 den drei `curl`-Nachrichten aus 7.2 zeigt «Erste», «Zweite», «Dritte».
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Rot gezeigt: Vitest direkt in einem Node-Container, gegen den leeren Platzhalter scheiterten alle 16 neuen Tests, die
+  100 bisherigen blieben grün.
+- Gemessen: `docker build --target test` Exit `0`, 116 Tests bestanden (16 neue in `ChatScreen.test.tsx`),
+  `scripts/check-code-rules.sh web-ui` sechs `PASS`. Mit nachgebauter Verbindung geprüft: Der Raum wird beim Start
+  geöffnet und beim Verlassen geschlossen, der Kopf zeigt `# Allgemein`, links stehen `Gadu Chat` und der eigene Name.
+  Meldung E steht, bis der Verlauf da ist, und Eingabe und Senden gehen schon. Meldung F steht bei leerem Verlauf und
+  verschwindet mit der ersten Nachricht. Meldung C bei Verlaufsfehler (E weg, F nicht dabei), weg beim nächsten Erfolg.
+  Meldung D bei Verbindungsverlust, die Nachrichten bleiben stehen, weg bei `onConnected`. Nach dem Neuverbinden bleibt
+  die alte Liste ohne Meldung E stehen. Eigene und fremde Nachrichten haben verschiedene Klassen, die eigene Nachricht
+  erscheint erst über den Stream, nicht beim 202. Gesendet wird mit dem offenen Raum, der eigenen `senderId` und dem
+  Namen.
+- Vier Gegenproben, je eine Sicherung ausgebaut, je genau ein Test rot, die Datei danach unverändert wiederhergestellt
+  (`cmp`): E auch nach Neuverbinden, F auch bei Verlaufsfehler, Verbindung beim Verlassen nicht schliessen, D bei
+  `onConnected` nicht entfernen.
+- Echter Stack (wie im Plan verlangt): `docker compose up -d --build web-ui`, im Browser unter `localhost:8080`. Der
+  Verlauf von «Allgemein» steht da, die älteste Nachricht oben, die Uhrzeit in Ortszeit (`01:35` für `00:35Z`), Layout
+  etwa 1/6 und 5/6. Eine eigene Nachricht über die Eingabetaste erscheint rechts in Blau, das Feld wird leer. Eine
+  fremde Nachricht per `curl` mit `<img src=x onerror=alert(1)>` und einem 120 Zeichen langen Wort erscheint live links
+  in Grau, der HTML-Text steht wörtlich da (`img` in der Liste: 0), das Wort bricht um, `scrollWidth` gleich
+  `clientWidth` (1024), die Liste steht ganz unten (Abstand 0). Das sind Stichproben, keine formale Abnahme.
+- Entscheide von mir: Die Meldungstexte C bis F stehen als Konstanten in `ChatScreen.tsx`, die Tests schreiben sie
+  wörtlich aus 2.7 hin. `ChatScreen` bekommt `roomId` und `senderName` als Eigenschaften (`App` übergibt
+  `getOpenRoomId()`), damit Schritt 17 den Raum wechseln kann, und `App.test.tsx` ersetzt die Verbindung durch eine
+  Attrappe. Der Sprung nach unten gilt nur beim ersten Verlauf (`hasJumped`), nicht bei einer Neuverbindung. Der
+  Speicher ändert sich ausserhalb von React, darum zeichnet sich der Bildschirm über einen Zähler neu.
+- Korrigiert nach der Regelprüfung: Die Funktion `disconnect` hatte keinen Kommentar direkt darüber.
+- Nicht gemessen: Meldungen C, D und E im Browser (nur in der Testumgebung), der echte Neustart und Ausfall (S5, S7,
+  Schritt 21), Raumliste und Raumwechsel (Schritt 17). Die Gegenprobe ohne `min-width: 0` fehlt, gemessen ist nur das
+  Ergebnis mit der Angabe. Beim Testen wurden zwei Nachrichten (Jake, Ben) in die lokale Datenbank gesendet.
+- Die eigene Nachricht erscheint erst über den Stream, weil sie dort ihre echte `id` vom Server bekommt, dadurch wird
+  sie nur einmal sauber geladen und es entstehen keine doppelten Einträge. Ergänzung von mir: Beim 202 steht sie noch
+  nicht in der Datenbank, und die Seite hat weder `id` noch `sentAt`. Die eigene Nachricht käme ausserdem noch einmal
+  über den Stream zurück.
+- Die alte Liste bleibt nach einem Neuverbinden stehen, bis der neue Verlauf geladen ist, damit der Chat bei kurzen
+  Unterbrüchen nicht flackert und man die Leseposition nicht verliert.
+- `min-width: 0` erlaubt dem Chatbereich, schmal zu bleiben, damit ein extrem langes Wort sauber umbricht, statt das
+  ganze Layout in die Breite zu ziehen.
 
 ---
 

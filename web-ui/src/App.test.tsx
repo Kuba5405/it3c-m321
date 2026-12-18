@@ -1,6 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import { createRoomConnection } from './roomConnection';
+
+// Ersetzt die Verbindung durch eine Attrappe: Der Chat-Bildschirm öffnet in diesen Tests keinen echten
+// Stream. Es geht hier nur darum, ob Anmeldung oder Chat erscheint.
+vi.mock('./roomConnection');
 
 // Die Wurzel der Seite zeigt die Anmeldung oder den Chat (Spezifikation 4.1). Jeder Test beginnt mit
 // einem leeren sessionStorage, so wie ein frisch geöffneter Tab.
@@ -8,6 +13,7 @@ describe('App', () => {
   // Leert den Speicher vor jedem Test, damit sich die Tests nicht beeinflussen.
   beforeEach(() => {
     sessionStorage.clear();
+    vi.mocked(createRoomConnection).mockReturnValue({ openRoom: vi.fn(), close: vi.fn() });
   });
 
   // Ohne gespeicherten Namen sieht die Person zuerst die Anmeldung mit dem Titel.
