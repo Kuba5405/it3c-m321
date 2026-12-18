@@ -225,7 +225,19 @@ ohne HTTP. Fehler in Reihenfolge und Zeitstempel sind hier am einfachsten zu seh
 
 **Test:** `MessageHistoryRepositoryIntegrationTest` (neu). **Zuerst rot**, dann grün.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Rot gezeigt: Der Test stand zuerst allein, Maven brach mit `cannot find symbol: class MessageHistoryRepository` ab
+  (der Test liess sich nicht übersetzen, eine fehlgeschlagene Zusicherung gab es noch nicht).
+- Gemessen: 5 neue Tests grün, alle 61 Tests des `chat-service` grün, `check-code-rules.sh chat-service` `PASS`.
+- Der `RowMapper` ist eine kleine Klasse (`ChatMessageRowMapper`, innerhalb des Repositorys), kein Lambda.
+- Ergänzung gegenüber dem Auftrag: Der Test löscht seine Zeilen nach jedem Lauf (`@AfterEach`), weil der Container von
+  allen Testklassen geteilt wird. Sonst würde der `SELECT`-Test aus Schritt 2 (erwartet 0 Zeilen) je nach Reihenfolge rot.
+- Nicht gemessen: Ob der Test zur `id`-Sortierung rot würde, wenn `id DESC` fehlt (keine Gegenprobe gemacht).
+- `DESC` mit `LIMIT` holt die neuesten Nachrichten, danach wird die Liste umgedreht, damit die älteste oben steht.
+- Der Test schreibt über eine eigene Verbindung, weil die Verbindung des Dienstes nur lesend ist.
+- Spalte `sent_at` hat nur 6 Nachkommastellen, also kann `sent_at` gleich sein. Ohne `id DESC` kämen bei `LIMIT`
+  manchmal `id1` und `id2`, manchmal `id2` und `id3`. Die zweite Sortierung macht die Reihenfolge immer gleich.
 
 ---
 
