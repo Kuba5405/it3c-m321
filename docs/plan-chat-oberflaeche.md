@@ -315,7 +315,24 @@ Seite zeigt sich zuerst, ob Docker, Vite und Vitest zusammenspielen, bevor Code 
 
 Der Test aus 1 **zuerst rot** (Seite fehlt), dann grün.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Rot gezeigt: Der Test stand zuerst allein, `docker build --target test` brach in der Stufe `build` ab
+  (`TS2307: Cannot find module './App'`). Der Test selbst lief noch nicht, «rot» heisst hier «nicht übersetzbar».
+- Gemessen: `docker build --target test` endet mit Exit-Code `0`, die Ausgabe nennt `src/App.test.tsx > App > shows the
+  title Gadu Chat` (1 Test bestanden). `docker build -t web-ui-pruefung web-ui` gelingt, `index.html` im Image enthält
+  `<title>Gadu Chat</title>`. `git status -uall` zeigt weder `node_modules/` noch `dist/` (`node_modules` ist
+  ignoriert, `dist/` entsteht nur im Docker-Build). Das Prüf-Image wurde wieder entfernt.
+- Gewählte Versionen (aus `npm install`, nicht einzeln gegen Release-Hinweise geprüft): React und React DOM ^19.3.1,
+  Vite ^8.4.4, Vitest ^5.1.2, TypeScript ^7.1.2, jsdom ^31.3.0, Testing Library react ^16.3.3 und jest-dom ^8.0.0,
+  Node im Container v22.24.0.
+- Entscheide von mir: Das Skript `build` ist `tsc --noEmit && vite build`, ein Typfehler bricht also den Build ab.
+  `tsconfig.json` schliesst `src` ganz ein, der Build prüft damit auch die Testdateien auf Typfehler.
+- Die Stufe `test` läuft einzeln, weil ein fehlgeschlagener Test sonst jeden Start des Stacks verhindern und
+  verlangsamen würde.
+- `vitest run` macht genau einen Durchgang. Ohne `run` würde der Beobachtungsmodus unendlich laufen.
+- `package-lock.json` hält die genauen Versionen fest, `npm ci` installiert genau danach und bricht ab, wenn die Datei
+  nicht zu `package.json` passt. So bekommt jeder Build dieselben Pakete.
 
 ---
 
