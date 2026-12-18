@@ -563,7 +563,27 @@ Fehler ausser `400` muss zu Meldung B führen.
 
 **Test:** `api.test.ts` (neu), `docker build --target test --progress=plain web-ui`. **Zuerst rot**, dann grün.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Rot gezeigt: Vitest direkt in einem Node-Container, `api.test.ts` scheiterte mit `Failed to resolve import "./api"`,
+  die 20 bisherigen Tests blieben grün.
+- Gemessen: `docker build --target test` Exit `0`, 32 Tests bestanden (12 neue in `api.test.ts`),
+  `scripts/check-code-rules.sh web-ui` sechs `PASS` bei 13 Dateien. Geprüft ist: `POST /api/messages` mit
+  `Content-Type: application/json` und genau den vier Feldern, `202` gibt `accepted`, `400` gibt `rejected`, jeder
+  andere Status (200, 404, 500, 502, 503, 504) und ein Netzfehler geben `failed`, der Body einer Fehlerantwort wird
+  nicht gelesen, `fetchHistory` ruft `GET /api/messages?roomId=...&limit=50` auf, gibt bei `200` das Array zurück (auch
+  `[]`) und wirft bei jedem anderen Status und bei einem Netzfehler.
+- Entscheide von mir: `sendMessage` gibt `'accepted'`, `'rejected'` oder `'failed'` zurück statt der Zahl, damit der
+  Bildschirm nur zwischen Meldung A, B und «gut» unterscheiden muss. Nur `202` zählt als angenommen (ein `200` oder
+  `201` wäre `failed`). `fetchHistory` verlangt genau `200`. Der Fehlertext im `throw` ist englisch.
+- Nicht gemessen: ein echter Aufruf gegen das laufende Gateway. Die Tests benutzen einen nachgebauten `fetch`, der echte
+  Weg über `/api/messages` wurde in Schritt 7 mit `curl` gemessen.
+- Für den Menschen ist es egal, welcher Fehler es war, er muss nur sehen, dass das Senden fehlgeschlagen ist. Darum
+  kennen die Bildschirme nur die drei Ergebnisse, und die Zuordnung der Statuscodes steht allein in `api.ts`.
+- Der Body wird bei einem Fehler nicht gelesen, weil der Statuscode das Nötigste schon sagt. Sonst bräuchte man für
+  jede Art von Body eigenen Code.
+- Die Pfade sind relativ (`/api/messages`), weil sonst extra andere Adressen erlaubt werden müssten, und weil der Browser
+  die Anfrage automatisch dorthin schickt, woher die Seite kam.
 
 ---
 
