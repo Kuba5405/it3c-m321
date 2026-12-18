@@ -848,7 +848,40 @@ S6 (2000 und leer) und S7 (Server gestoppt) werden hier geprägt. Die Meldungen 
 **Test:** `MessageInput.test.tsx` und `Notice.test.tsx` (neu), `docker build --target test --progress=plain web-ui`.
 **Zuerst rot**, dann grün.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Rot gezeigt: Vitest direkt in einem Node-Container, beide Importe fehlten (`Failed to resolve import
+  "./MessageInput"` und `"./Notice"`), die 79 bisherigen Tests blieben grün.
+- Gemessen: `docker build --target test` Exit `0`, 100 Tests bestanden (2 in `Notice.test.tsx`, 19 in
+  `MessageInput.test.tsx`), `scripts/check-code-rules.sh web-ui` sechs `PASS` bei 30 Dateien. Geprüft ist: Der Knopf
+  ist gesperrt bei leerem Text, nur Leerzeichen und 2001 Zeichen, frei bei genau 2000, die Eingabetaste sendet in
+  denselben Fällen nichts. Unter 1900 Zeichen kein Zähler, ab 1900 `1900 / 2000`, gezählt wird der getrimmte Text,
+  über 2000 bekommt der Zähler die Klasse `counter-over`. Gesendet wird der getrimmte Text mit `roomId`, `senderId` und
+  `senderName`. Während des Sendens ist der Knopf gesperrt und ein zweites Absenden sendet nichts (`sendMessage` genau
+  einmal). Bei 202 wird das Feld leer. Bei 400 steht Meldung A, bei jedem anderen Fehler Meldung B, jeweils mit dem
+  wörtlichen Text aus 2.7, der Text bleibt und der Knopf ist wieder frei. A und B bleiben beim Weitertippen stehen und
+  verschwinden erst beim nächsten 202.
+- Vier Gegenproben, je eine Sicherung ausgebaut, die Datei danach unverändert wiederhergestellt (`cmp`): Prüfung im
+  Handler raus macht 4 Tests rot (die drei Eingabetasten-Tests und das doppelte Absenden). Text immer leeren macht
+  3 Tests rot (A, B, A verschwindet). Grenze 2001 statt 2000 macht 5 Tests rot. Knopf beim Senden nicht sperren macht
+  `locks the button while sending and sends only once` rot.
+- Entscheide von mir: Die Meldungen A und B stehen als Konstanten in `MessageInput.tsx`, C bis F kommen erst in
+  Schritt 16 (keine Vorrats-Abstraktion). Die Tests schreiben die Texte wörtlich aus der Spezifikation hin und
+  übernehmen sie nicht aus dem Code. `MessageInput` zeigt die Meldung selbst über dem Feld, der Chat-Bildschirm muss
+  sich nicht um A und B kümmern. Das Feld ist einzeilig im Formular, die Eingabetaste schickt es ab. Zusatz
+  ausserhalb des Auftrags: `Notice` hat `role="alert"`.
+- Nicht gemessen: Wie es im Browser aussieht und ob die Eingabetaste dort wirklich sendet, der echte Ausfall (S7,
+  Schritt 21) und eine Nachricht mit 2000 Zeichen ohne Leerzeichen durch den ganzen Stack (S6, Schritt 21). Dass der
+  Knopf beim Senden gesperrt ist, ist nur in der Testumgebung gemessen.
+- Der Text wird nur bei 202 geleert, weil nur dann sicher ist, dass der Server die Nachricht hat. Bei allen anderen
+  Ergebnissen ist es nicht sicher, und die Nachricht geht nicht verloren, sondern die Person kann sie noch einmal
+  senden. Kleine Präzisierung von mir: Bei 504 oder keiner Antwort könnte die Nachricht den Server erreicht haben, nur
+  die Antwort fehlt. Darum sagt die Spezifikation «nur bei 202 ist sicher», nicht «sonst ist sie nie angekommen».
+- Der Knopf ist beim Senden gesperrt, damit dieselbe Nachricht nicht aus Versehen zweimal gesendet wird. Die Sperre
+  des Knopfes gilt nicht für die Eingabetaste, darum steht die Prüfung auch im Handler. Der Test schützt beide Wege.
+- Die Tests schreiben die Meldungstexte wörtlich hin: Sonst wüsste man nicht genau, was der Fehler war, und ein
+  Tippfehler im Code fiele nicht auf. Ergänzung von mir: Mit dem Text aus der Spezifikation prüft der Test, ob der Code
+  der Spezifikation entspricht, statt nur sich selbst.
 
 ---
 
