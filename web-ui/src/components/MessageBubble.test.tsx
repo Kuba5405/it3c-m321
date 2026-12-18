@@ -83,4 +83,22 @@ describe('MessageBubble', () => {
     expect(container.querySelector('.message')).toHaveClass('message-foreign');
     expect(container.querySelector('.message')).not.toHaveClass('message-own');
   });
+
+  // Smileys im Text der Nachricht zeigt die Blase als Emoji (Spezifikation 6.1).
+  it('shows smileys in the content as emojis', () => {
+    const message = makeMessage({ content: 'Hallo :) :D (y)' });
+
+    const { container } = render(<MessageBubble message={message} ownSenderId={OWN_SENDER_ID} />);
+
+    expect(container.querySelector('.message-bubble')).toHaveTextContent('Hallo 🙂 😀 👍');
+  });
+
+  // Der Name wird nicht ersetzt: Nur der Text der Nachricht ist dafür da.
+  it('does not replace smileys in the sender name', () => {
+    const message = makeMessage({ senderName: ':)', content: 'Hallo' });
+
+    const { container } = render(<MessageBubble message={message} ownSenderId={OWN_SENDER_ID} />);
+
+    expect(container.querySelector('.message-header')).toHaveTextContent(':) · 14:52');
+  });
 });

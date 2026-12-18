@@ -1036,7 +1036,38 @@ Vertrag. So bleibt der Test zu fremdem Text unberührt: Er muss nach diesem Schr
 **Test:** `smileys.test.ts` und `MessageBubble.test.tsx`, `docker build --target test --progress=plain web-ui`.
 **Zuerst rot**, dann grün, **und** der Pflichttest `shows foreign text as plain text` bleibt grün.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Rot gezeigt: Vitest direkt in einem Node-Container, der Import `./smileys` fehlte, und `shows smileys in the content
+  as emojis` scheiterte. Der Test `does not replace smileys in the sender name` war schon grün, weil er nur eine künftige
+  Fehlerquelle absichert. Die 128 bisherigen Tests blieben grün.
+- Gemessen: `docker build --target test` Exit `0`, 142 Tests bestanden (12 in `smileys.test.ts`, 2 neue in
+  `MessageBubble.test.tsx`), `scripts/check-code-rules.sh web-ui` sechs `PASS` bei 36 Dateien, der Pflichttest
+  `shows foreign text as plain text` bleibt grün. Geprüft ist: `:)` wird 🙂, `:D` wird 😀, `(y)` wird 👍, auch mehrere
+  und mehrfach. `Pfad:D`, `a:)b` und `Super :)!` bleiben unverändert, `:d` in Kleinbuchstaben ebenso. Die Abstände
+  bleiben genau erhalten (`'  Hallo   :)  '` wird `'  Hallo   🙂  '`). In der Blase steht das Emoji, im Namen wird nichts
+  ersetzt.
+- Fehler gefunden und behoben: Mein erster Entwurf schlug in einem normalen Objekt nach. Ein Wort wie «constructor»
+  wäre als `function Object() { [native code] }` angezeigt worden. Der neue Test `leaves words like constructor and
+  toString unchanged` wurde rot (`Received: "function Object() { [native code] } …"`), danach eine `Map` statt des
+  Objekts, die nur ihre eigenen Einträge kennt.
+- Drei Gegenproben, je eine Sicherung ausgebaut, die Dateien danach unverändert wiederhergestellt (`cmp`): `replaceAll`
+  statt ganzer Wörter macht 3 Tests rot (`Pfad:D`, `a:)b`, `Super :)!`). Smileys auch im Namen ersetzen macht den
+  Namens-Test rot. Abstände zusammenfassen (`split(/\s+/)`) macht `keeps the spaces exactly as they were` rot.
+- Echter Stack (`web-ui` neu gebaut, im Browser): `Hallo :) :D (y)` erscheint als `Hallo 🙂 😀 👍`, `Pfad:D und a:)b und
+  Super :)!` und `Das Wort constructor und toString` bleiben unverändert, der Name `:) Anna` bleibt `:) Anna`. In der
+  Datenbank steht weiter `:)`, `:D`, `(y)` (per `curl` abgefragt). Jakub sah auf seinem Bild zuerst die alte Version,
+  weil sein Tab vor dem Neubau geladen war. Nach dem Neuladen funktionierte es.
+- Entscheide von mir: `replaceSmileys` teilt nur an einem einfachen Leerzeichen, nicht an Tabs oder Zeilenumbrüchen.
+  Eine Schleife statt `.map`. Es bleibt bei den drei Smileys der Spezifikation, weil die Abnahme 7.10 genau diese nennt.
+- Nicht gemessen: Wie die Emojis auf anderen Systemen aussehen (Schriftbild), und dass die 2000-Zeichen-Grenze weiter
+  den getippten Text zählt (so beschreibt es die Spezifikation, `MessageInput` zählt den Text und ersetzt nichts, ein
+  eigener Test dafür fehlt). Drei Testnachrichten im Raum «Filme» in der lokalen Datenbank.
+- Die Smileys werden erst bei der Anzeige ersetzt, damit sie als normaler getippter Text in der Datenbank bleiben und
+  man bei einer Änderung nichts umspeichern müsste.
+- Es werden nur die Smileys ersetzt, die frei als Wort stehen, und nur die vorgegebenen drei.
+- Ein Emoji ist ein normales Zeichen und wird weiter als normaler Text angezeigt, darum bleibt S6 ganz. Ein normales
+  Objekt kannte auch geerbte Namen wie «constructor», jetzt kennt die `Map` nur ihre eigenen Einträge.
 
 ---
 
