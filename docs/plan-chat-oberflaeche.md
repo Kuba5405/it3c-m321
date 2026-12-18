@@ -519,7 +519,26 @@ deren Rückgabewert auf.
 **Test:** `messageStore.test.ts` (neu), darunter der **Pflichttest zur Neuverbindung** (S5).
 `docker build --target test --progress=plain web-ui`, **zuerst rot**, dann grün, dazu `scripts/check-code-rules.sh web-ui`.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Rot gezeigt: Vitest direkt in einem Node-Container, `messageStore.test.ts` scheiterte mit `Failed to resolve import
+  "./messageStore"`, die 12 bisherigen Tests blieben grün.
+- Gemessen: `docker build --target test` Exit `0`, 20 Tests bestanden. Der Pflichttest steht in der Ausgabe mit dem
+  verlangten Titel `messageStore > shows no message twice after reconnecting`. `scripts/check-code-rules.sh web-ui`
+  sechs `PASS` bei 11 Dateien.
+- Gegenprobe: Die `id`-Prüfung in `addMessage` kurz ausgebaut (`if (false && isKnown)`), dann scheiterten 4 Tests,
+  darunter der Pflichttest (`4 failed | 16 passed`). Die Datei wurde danach unverändert wiederhergestellt (`cmp`).
+  Damit ist gemessen, dass der Pflichttest die `id`-Prüfung wirklich testet.
+- Entscheide von mir: `ChatMessage` und `MessageStore` stehen in `messageStore.ts` (die Dateiliste aus 3.3 hat keine
+  Typdatei). Der Store ist ein einfaches Objekt mit `messages` und `knownIds`, `addMessage` verändert es direkt. Wie
+  React daraus eine Anzeige macht, entscheidet sich in den Schritten 11 bis 16. `rebuildMessages` ersetzt die alte
+  Liste, darum fehlt im Pflichttest die Nachricht `a`, die nur in der alten Liste stand (Spezifikation 5.2 und 5.5).
+  Beide Teile des Neuaufbaus gehen durch `addMessage`, die `id`-Prüfung steht an genau einer Stelle.
+- Nicht gemessen: Wie sich der Store im echten Browser mit React verhält (ab Schritt 11).
+- Dieselbe Nachricht kann zwei verschiedene `sentAt` haben (neun Nachkommastellen im Stream, sechs im Verlauf), aber an
+  der `id` erkennt man sicher, dass es dieselbe ist.
+- Der Verlauf wird neu aufgebaut und nicht unten angehängt, weil sonst ältere Nachrichten unter neueren stehen könnten.
+- Die `id`-Prüfung steht nur in `addMessage`, um Fehler, Vergessen und Inkonsistenzen zu vermeiden.
 
 ---
 
