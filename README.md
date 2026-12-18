@@ -24,13 +24,15 @@ Alle Aufgaben werden in **deinem Fork** gelöst. Das Original-Repository bleibt 
 ## Bauen, testen, starten
 
 ```bash
-mvn clean test                   # alle Tests beider Dienste, in einem Lauf
-docker compose up -d --build     # RabbitMQ, PostgreSQL, chat-service und batch-writer im Netz chat-net
+mvn clean test                                        # Tests der Java-Dienste (chat-service und batch-writer), in einem Lauf
+docker build --target test --progress=plain web-ui    # Tests der Seite (Vitest), laufen beim Bauen im Container
+docker compose up -d --build                          # alle Dienste im Netz chat-net, nur das Gateway auf Port 8080
 ```
 
 Für `mvn test` muss **Docker laufen**: RabbitMQ und PostgreSQL starten dabei per Testcontainers
-als echte Container. Kein Dienst veröffentlicht einen **Port** auf den Host. Der einzige offene
-Port des Gesamtsystems gehört später dem Gateway.
+als echte Container. Die Tests der Seite brauchen nur Docker, kein Node auf deinem Rechner. Nur
+das **Gateway** veröffentlicht einen **Port** auf den Host (8080). Alle anderen Dienste sind nur im
+Netz `chat-net` erreichbar.
 
 ### Eine Nachricht von Hand durch das System schicken
 
@@ -64,7 +66,8 @@ Das erste Skript löscht den Stack samt Datenträger und baut ihn neu auf. Es l�
 
 Der `chat-service` stellt jede angenommene Nachricht per Server-Sent Events an alle Clients zu, die
 gerade im selben Raum verbunden sind. Jede Instanz hat dafür eine **eigene** Queue am Exchange
-`chat.delivery`. Der Endpunkt ist nur im Docker-Netz erreichbar. Ein Client im Raum öffnen:
+`chat.delivery`. Der Endpunkt selbst ist nur im Docker-Netz erreichbar, von aussen kommt man über das
+Gateway unter `/api/stream` hin. Ein Client im Raum öffnen:
 
 ```bash
 docker run --rm --network chat-net curlimages/curl -sN -H 'Accept: text/event-stream' \
@@ -88,6 +91,36 @@ scripts/check-code-rules.sh chat-service   # Szenario S8 für den chat-service
 `scripts/check-code-rules.sh` ohne Argument prüft den `batch-writer` streng, mit `chat-service`
 gilt die Regel aus dem Auftrag, und `--strict` erzwingt die strenge Regel für jeden Ordner.
 
+## Die Chat-Oberfläche
+
+Nach dem Start (`cp .env.example .env`, dann `docker compose up -d --build`) läuft die Seite unter
+**http://localhost:8080**. Sie ist die einzige Adresse, die von aussen erreichbar ist.
+
+1. Namen eingeben und «Anmelden». Es gibt kein Login: Der Name gilt nur für diesen Tab.
+2. In der Raumliste links einen der 8 Räume wählen, rechts steht der Verlauf. Nachrichten anderer
+   erscheinen sofort, ohne Neuladen.
+3. Für einen zweiten Absender ein **neues Fenster** öffnen (nicht «Tab duplizieren», das kopiert die
+   Identität des Tabs).
+
+Das Gateway (nginx) reicht `/api/…` an den `chat-service` weiter und alles andere an die Seite
+(`web-ui`). So hat die Seite nur einen Ursprung, und es braucht kein CORS. Den Verlauf liest der
+`chat-service` aus PostgreSQL. Gesendet wird per `POST` an den `chat-service`, der die Nachricht auf
+RabbitMQ legt.
+
+```bash
+docker build --target test --progress=plain web-ui   # Tests der Seite, aus dem Hauptordner. Exit-Code 0 heisst: alle grün
+scripts/check-code-rules.sh web-ui                   # Szenario S8: Regeln aus CLAUDE.md für TypeScript, CSS und HTML
+```
+
+`docker build --target test` baut die Seite und führt dabei alle Tests aus. Ein roter Test lässt
+den Build scheitern. Mit `--progress=plain` siehst du jede Testzeile.
+
+**Achtung:** `docker compose down -v` löscht den Datenträger von PostgreSQL. **Alle gespeicherten
+Nachrichten gehen verloren.** Ohne `-v` bleiben sie erhalten.
+
+Die Beschreibung steht in [`docs/spec-chat-oberflaeche.md`](docs/spec-chat-oberflaeche.md), der Weg
+dorthin in [`docs/plan-chat-oberflaeche.md`](docs/plan-chat-oberflaeche.md).
+
 ## Was gebaut wird
 
 | Baustein | Technologie | Aufgabe | Stand |
@@ -97,8 +130,8 @@ gilt die Regel aus dem Auftrag, und `--strict` erzwingt die strenge Regel für j
 | batch-writer | Spring Boot 3, Java 21 | Holt Nachrichten aus `chat.persist` und schreibt sie stapelweise (500 oder 200 ms) in PostgreSQL. Einziger Schreiber | vorhanden |
 | postgres | PostgreSQL 16 | Speichert den Chat-Verlauf, Tabelle `message` | vorhanden |
 | keycloak | Keycloak | Login (OIDC) | folgt |
-| web-gateway | nginx | Einziger nach aussen offener Port | folgt |
-| Web-UI | React | Browser-Client | folgt |
+| gateway | nginx | Einziger nach aussen offener Port (8080). Reicht `/api/…` an den `chat-service`, alles andere an die Seite | vorhanden |
+| web-ui | React, TypeScript, Vite | Browser-Client: Anmeldung, Raumliste, Nachrichten, Senden | vorhanden |
 
 Alles unterhalb des Gateways läuft in einem internen Docker-Netzwerk und ist von aussen nicht
 erreichbar.
@@ -120,6 +153,11 @@ erreichbar.
   Vertrag, Queues, Verhalten in jedem Fall, Entscheidungen, Abnahmekriterien.
 - [`docs/plan-live-zustellung.md`](docs/plan-live-zustellung.md) — Umsetzungsplan der Live-Zustellung,
   Schritt für Schritt, mit den Aufträgen an die KI und dem, was ich daran geprüft und geändert habe.
+- [`docs/spec-chat-oberflaeche.md`](docs/spec-chat-oberflaeche.md) — Spezifikation der Chat-Oberfläche:
+  Vertrag zum Backend, Bildschirme, Verhalten in jedem Fall, Entscheidungen, Abnahmekriterien.
+- [`docs/plan-chat-oberflaeche.md`](docs/plan-chat-oberflaeche.md) — Umsetzungsplan der
+  Chat-Oberfläche in 21 Schritten, mit dem Auftrag an die KI, dem Test und dem, was ich daran geprüft
+  und geändert habe.
 - [`CLAUDE.md`](CLAUDE.md) — Codestil-Regeln für dieses Projekt. Gelten auch für dich.
 - [`docs/flipchart-chat-app.png`](docs/flipchart-chat-app.png) — das Flipchart aus der Lektion,
   von dem die Planung ausgeht.

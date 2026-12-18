@@ -1159,7 +1159,38 @@ Bewertung prüft, ob die Befehle so laufen, wie sie dort stehen.
 
 **Test:** Die Befehle im README laufen unverändert, in einem frischen Klon, Zeile für Zeile.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Geändert ist `README.md`: Der Abschnitt «Bauen, testen, starten» führt drei Befehle (`mvn clean test`,
+  `docker build --target test --progress=plain web-ui`, `docker compose up -d --build`), und der alte Satz «Kein Dienst
+  veröffentlicht einen Port… gehört später dem Gateway» heisst jetzt «Nur das Gateway veröffentlicht einen Port (8080)».
+  Neu ist der Abschnitt «Die Chat-Oberfläche» mit Start, Adresse `http://localhost:8080`, Anmelden, Raumliste, dem
+  zweiten Fenster (nicht «Tab duplizieren»), der Aufgabe des Gateways, den Befehlen `docker build --target test …` und
+  `scripts/check-code-rules.sh web-ui` und der Warnung zu `docker compose down -v` (löscht alle Nachrichten). In der
+  Tabelle «Was gebaut wird» heisst `web-gateway` jetzt `gateway` (nginx, vorhanden), neu ist `web-ui` (React,
+  TypeScript, Vite, vorhanden), `keycloak` bleibt «folgt». In «Dokumente» stehen Spezifikation und Plan der
+  Chat-Oberfläche mit je einem Satz. Der Satz zur Live-Zustellung sagt jetzt, dass man von aussen über das Gateway unter
+  `/api/stream` hinkommt.
+- `.env.example` ist nicht geändert und das war nicht nötig: Alle 8 Variablen im Compose-File stehen schon darin
+  (verglichen).
+- Gemessen, frischer Klon (`git clone` in einen leeren Ordner, kein `node_modules`, keine `.env`): `cp .env.example .env`
+  und `docker compose config` laufen. `docker build --no-cache --target test --progress=plain web-ui` endet mit
+  Exit `0`, `npm ci` holt 98 Pakete, 157 Tests bestanden. `scripts/check-code-rules.sh web-ui` meldet «alle Regeln
+  eingehalten». `mvn clean test` endet mit Exit `0`, laut Berichten `chat-service` 70 Tests und `batch-writer` 46 Tests,
+  0 Fehler. Im Log steht eine Zeile `[ERROR] Surefire is going to kill self fork JVM`, das ist eine Warnung am Ende des
+  Laufs. Alle 11 Links im README zeigen auf vorhandene Dateien.
+- Korrigiert: Der erste Lauf des Testbefehls im Klon zeigte keine Testzeilen, weil Docker alles aus dem Zwischenspeicher
+  nahm (der Klon war inhaltlich gleich dem schon gebauten Stand). Darum der Lauf mit `--no-cache`. Ein Satz im README
+  sagte «die Seite schickt Nachrichten wie bisher über RabbitMQ», das stimmt nicht genau: Gesendet wird per `POST` an
+  den `chat-service`, der sie auf RabbitMQ legt. Das steht jetzt so da.
+- Nicht gemessen: `docker compose up -d --build` in einem frischen Klon mit leerem Datenträger (kommt in Schritt 21,
+  S1, weil es den laufenden Stack ersetzt) und die `scripts/verify-*.sh`. Der Name `web-gateway` steht noch in
+  Java-Kommentaren (`ChatMessage.java`, `RabbitConfig.java`, ein Test) und in älteren Planungsdokumenten (`PLANUNG.md`,
+  `docs/plan-chat-service.md`), das ist nicht Teil der Schritte.
+- Docker merkt sich alle fertigen Stufen eines Builds, und der Klon war genau gleich wie der schon gebaute Stand. Um es
+  richtig zu testen, braucht der Befehl `--no-cache`, damit alles selbst neu gebaut wird.
+- Exit-Code 0 heisst, der Lauf ist erfolgreich ohne Fehler durchgelaufen. Bei einem roten Test bricht der Build in der
+  Test-Stufe ab, und der Exit-Code ist nicht 0.
 
 ---
 
