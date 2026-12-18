@@ -676,7 +676,35 @@ Chat-Bildschirm kommt.
 **Test:** `LoginScreen.test.tsx` und `App.test.tsx`, `docker build --target test --progress=plain web-ui`. **Zuerst rot**,
 dann grün. Dazu `scripts/check-code-rules.sh web-ui`.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Rot gezeigt: Vitest direkt in einem Node-Container, `LoginScreen.test.tsx` scheiterte mit `Failed to resolve import
+  "./LoginScreen"`, dazu 3 App-Tests mit «Unable to find a label with the text of: Dein Name:».
+- Gemessen: `docker build --target test` Exit `0`, 55 Tests bestanden (8 neue in `LoginScreen.test.tsx`, 3 in
+  `App.test.tsx`), `scripts/check-code-rules.sh web-ui` sechs `PASS` bei 18 Dateien. Die Test-Stufe baut auch die Seite
+  mit dem neuen `styles.css`. Geprüft ist: Knopf gesperrt bei leerem Namen und bei nur Leerzeichen, frei mit Namen, das
+  Feld hat `maxlength="30"`, `'   Anna   '` wird zu `'Anna'`, die Eingabetaste (Formular absenden) bewirkt bei leerem
+  Namen und bei Leerzeichen nichts, `App` zeigt zuerst die Anmeldung mit dem Titel, nach «Anmelden» steht `senderName`
+  im `sessionStorage` und der Chat erscheint, bei gespeichertem Namen kommt der Chat direkt.
+- Gegenprobe: Ohne die Prüfung `if (isNameEmpty) return` im Handler scheiterten die zwei Eingabetasten-Tests
+  (`2 failed | 6 passed`), die Datei wurde danach unverändert wiederhergestellt (`cmp`).
+- Zwei Fehler auf dem Weg, beide behoben: Ein Typfehler im Test (der Spion passte nicht zum Typ der Eigenschaft, jetzt
+  der benannte Typ `LoginHandler`). Acht Tests fanden jedes Element mehrfach («Found multiple elements»), weil Vitest
+  ohne `globals` die gerenderte Seite zwischen den Tests nicht aufräumt. Die Ursache wurde an der Fehlermeldung
+  bestätigt, nicht nur vermutet. Behoben mit `afterEach(cleanup)` in `setupTests.ts`.
+- Entscheide von mir: Die Eingabetaste wirkt über das Formular (`onSubmit`), der Test löst das Absenden direkt aus
+  (`fireEvent.submit`), eine echte Taste wurde nicht simuliert. Die Handler sind benannte Funktionen
+  (`handleNameChange`, `handleSubmit`) statt Pfeile in den Attributen, damit der Kommentar direkt darüber steht.
+  `ChatScreen` ist ein leerer Platzhalter mit `data-testid="chat-screen"`. Zusatz ausserhalb des Auftrags: `autoFocus`
+  auf dem Namensfeld.
+- Nicht gemessen: Wie die Anmeldung im Browser aussieht und ob die Eingabetaste dort wirklich wirkt (Schritt 21). Die
+  Farben in `styles.css` sind vorläufig.
+- Der gesperrte Knopf schützt nicht vor der Eingabetaste, die schickt das Formular trotzdem ab. Die Prüfung im Handler
+  sichert beide Wege.
+- `LoginScreen` soll nur eine Sache tun: den Namen entgegennehmen und prüfen. `App` speichert ihn und ist die einzige
+  Stelle, die zwischen Anmeldung und Chat umschaltet. So lässt sich `LoginScreen` auch allein testen.
+- Nach den Tests blieben die gerenderten Anmeldungen im Dokument, darum fand die Suche mehrere Elemente statt eines.
+  `afterEach(cleanup)` räumt nach jedem Test alles weg, so beginnt jeder Test mit einem leeren Dokument.
 
 ---
 

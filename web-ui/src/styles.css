@@ -1,0 +1,41 @@
+/* Erste Gestaltung der Seite: nur die Anmeldung. Der Chat bekommt seine Regeln in den
+   späteren Schritten. */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #f4f5f7;
+  color: #000000;
+}
+
+.login {
+  max-width: 24rem;
+  margin: 15vh auto 0;
+  padding: 0 1rem;
+  text-align: center;
+}
+
+.login form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.login label {
+  text-align: left;
+}
+
+.login input {
+  padding: 0.5rem;
+  font-size: 1rem;
+}
+
+.login button {
+  padding: 0.6rem;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.login button:disabled {
+  cursor: not-allowed;
+}
