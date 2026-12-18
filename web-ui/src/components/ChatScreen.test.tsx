@@ -236,4 +236,101 @@ describe('ChatScreen', () => {
       content: 'Hallo',
     });
   });
+
+  // Klickt in der Raumliste auf einen Raum.
+  function clickRoom(roomName: string) {
+    fireEvent.click(screen.getByRole('button', { name: roomName }));
+  }
+
+  // Die Raumliste zeigt den offenen Raum hervorgehoben.
+  it('highlights the open room in the room list', () => {
+    expect(screen.getByRole('button', { name: 'Allgemein' })).toHaveAttribute('aria-current', 'true');
+  });
+
+  // Ein Klick auf einen anderen Raum schliesst den alten Stream und öffnet den des neuen Raums.
+  it('closes the old stream and opens the new room after a click on another room', () => {
+    clickRoom('Gaming');
+
+    expect(connection.close).toHaveBeenCalledTimes(1);
+    expect(createRoomConnection).toHaveBeenCalledTimes(2);
+    expect(connection.openRoom).toHaveBeenLastCalledWith('00000000-0000-4000-8000-000000000002');
+    expect(screen.getByText('# Gaming')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Gaming' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: 'Allgemein' })).not.toHaveAttribute('aria-current');
+  });
+
+  // Der neue Raum wird als lastRoomId im sessionStorage gemerkt.
+  it('stores the new room as lastRoomId', () => {
+    clickRoom('Musik');
+
+    expect(sessionStorage.getItem('lastRoomId')).toBe('00000000-0000-4000-8000-000000000003');
+  });
+
+  // Ein Klick auf den schon offenen Raum tut nichts: kein neuer Stream, keine neue Liste.
+  it('does nothing when the open room is clicked again', () => {
+    receive(makeMessage('a', 'Erste', 'foreign-sender-id'));
+
+    clickRoom('Allgemein');
+
+    expect(createRoomConnection).toHaveBeenCalledTimes(1);
+    expect(connection.close).not.toHaveBeenCalled();
+    expect(screen.getByText('Erste')).toBeInTheDocument();
+  });
+
+  // Der neue Raum bekommt einen leeren Speicher, die Nachrichten des alten Raums erscheinen nicht.
+  it('starts the new room with an empty store and shows no message of the old room', () => {
+    receive(makeMessage('a', 'Erste', 'foreign-sender-id'));
+    act(listener.onHistoryLoaded);
+
+    clickRoom('Gaming');
+
+    const newStore = vi.mocked(createRoomConnection).mock.calls[1][0];
+    expect(newStore).not.toBe(store);
+    expect(newStore.messages).toHaveLength(0);
+    expect(newStore.knownIds.size).toBe(0);
+    expect(screen.queryByText('Erste')).not.toBeInTheDocument();
+  });
+
+  // Im neuen Raum steht wieder Meldung E, bis sein Verlauf da ist. Meldungen D und C vom alten Raum
+  // sind weg.
+  it('starts the new room with notice E and without notices C and D', () => {
+    act(listener.onConnectionLost);
+    act(listener.onHistoryFailed);
+
+    clickRoom('Gaming');
+
+    expect(screen.getByText(NOTICE_E)).toBeInTheDocument();
+    expect(screen.queryByText(NOTICE_D)).not.toBeInTheDocument();
+    expect(screen.queryByText(NOTICE_C)).not.toBeInTheDocument();
+  });
+
+  // Meldet die Verbindung des alten Raums nach dem Wechsel noch etwas, erscheint es nicht im neuen Raum.
+  it('ignores what the connection of the old room reports after the switch', () => {
+    const oldStore = store;
+    const oldListener = listener;
+
+    clickRoom('Gaming');
+    addMessage(oldStore, makeMessage('late', 'Zu spaet', 'foreign-sender-id'));
+    act(oldListener.onMessagesChanged);
+    act(oldListener.onHistoryLoaded);
+
+    expect(screen.queryByText('Zu spaet')).not.toBeInTheDocument();
+    expect(screen.getByText(NOTICE_E)).toBeInTheDocument();
+  });
+
+  // Gesendet wird nach dem Wechsel in den neuen Raum.
+  it('sends into the new room after the switch', async () => {
+    clickRoom('Gaming');
+    typeText('Hallo Gaming');
+
+    fireEvent.click(screen.getByRole('button', { name: '->' }));
+    await act(waitForPromises);
+
+    expect(sendMessage).toHaveBeenCalledWith({
+      roomId: '00000000-0000-4000-8000-000000000002',
+      senderId: OWN_SENDER_ID,
+      senderName: 'Jake',
+      content: 'Hallo Gaming',
+    });
+  });
 });

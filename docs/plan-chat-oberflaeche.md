@@ -973,7 +973,46 @@ paar Wechseln alle 6 Verbindungen belegt.
 **Test:** `RoomList.test.tsx` und `ChatScreen.test.tsx`, `docker build --target test --progress=plain web-ui`.
 **Zuerst rot**, dann grün. Danach im Stack der Handgriff aus 7.4 mit Anna, Ben und Cleo.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Rot gezeigt: Vitest direkt in einem Node-Container, der Import `./RoomList` fehlte, dazu scheiterten 8 neue
+  ChatScreen-Tests, die bisherigen 116 blieben grün.
+- Gemessen: `docker build --target test` Exit `0`, 128 Tests bestanden (4 in `RoomList.test.tsx`, 8 neue in
+  `ChatScreen.test.tsx`), `scripts/check-code-rules.sh web-ui` sechs `PASS` bei 34 Dateien. Geprüft ist: Die
+  Raumliste zeigt die 8 Räume in der Reihenfolge der festen Liste, der offene hat `aria-current`, ein Klick meldet die
+  UUID. Ein Klick auf einen anderen Raum schliesst die alte Verbindung (`close` einmal), öffnet den neuen Raum, zeigt
+  `# Gaming` und speichert `lastRoomId`. Der neue Raum bekommt einen neuen, leeren Speicher (`messages` und `knownIds`
+  leer), zeigt wieder Meldung E, Meldungen C und D vom alten Raum sind weg. Meldet die Verbindung des alten Raums nach
+  dem Wechsel noch etwas, erscheint es nicht. Gesendet wird in den neuen Raum.
+- Zwei Gegenproben, je eine Sicherung ausgebaut, die Datei danach unverändert wiederhergestellt (`cmp`): Ohne `key`
+  am Chatbereich werden 3 Tests rot, ohne das Speichern von `lastRoomId` 1 Test.
+- Echter Stack (`docker compose up -d --build web-ui`, im Browser): Beim Start steht «Allgemein» hervorgehoben, die
+  8 Räume in der richtigen Reihenfolge. Klick auf «Gaming»: Kopf `# Gaming` und Meldung F. Eine Nachricht per `curl`
+  in «Allgemein» erscheint in Gaming nicht, eine in «Gaming» erscheint live. Danach 16 Raumwechsel in Folge (mehr als
+  Chromes 6 Verbindungen): Im Raum «Sport» liess sich danach noch senden, die Nachricht erschien rechts in Blau. Im Log
+  des `chat-service` standen beim Senden `AsyncRequestNotUsableException`-Zeilen für Räume, die vorher besucht wurden:
+  Die Seite hat die alten Verbindungen geschlossen, der Server merkt es erst beim nächsten Senden und räumt sie dann ab.
+  Das sind Stichproben, keine formale Abnahme.
+- Entscheide von mir: `RoomChat` (der bisherige Inhalt von `ChatScreen`, ohne Seitenleiste) bekommt den Raum als
+  `key`. React wirft ihn beim Wechsel weg und baut einen neuen, der alte Stream wird geschlossen, und Speicher,
+  Meldungen und Sprungzähler beginnen neu. Ein Klick-Handler für alle 8 Knöpfe, die UUID steht am Knopf
+  (`data-room-id`).
+- Korrigiert: Ich hatte zuerst eine Prüfung «Klick auf den offenen Raum tut nichts». Die Gegenprobe zeigte, dass der
+  Test auch ohne sie grün bleibt, denn derselbe `key` baut nichts neu. Ich habe die Prüfung gestrichen und den
+  Kommentar angepasst.
+- Abweichung vom Plan: Der Plan nennt den «Handgriff aus 7.4 mit Anna, Ben und Cleo». Gemacht ist er mit einem Tab und
+  `curl`, nicht mit drei Fenstern.
+- Nicht gemessen: Die drei Fenster aus 7.4, ob Chrome nach dem Wechsel wirklich nur eine Verbindung offen hat (gesehen
+  sind nur geschlossene Verbindungen im Log), und der Text im Eingabefeld geht beim Raumwechsel verloren (Folge des
+  Neuaufbaus, in der Spezifikation nicht geregelt).
+- Der alte Stream muss zugehen, weil sonst weiter Nachrichten aus dem alten Raum ankämen. Ergänzung von mir: Der
+  `chat-service` hielte die Verbindung in seiner Liste, und Chrome erlaubt bei HTTP/1.1 nur 6 Verbindungen pro Host und
+  Port, dann könnte die Seite nichts mehr senden.
+- `key={openRoomId}` sagt React, dass der Chatbereich ein anderer ist: Er verwirft den alten und baut den neuen. Ohne
+  ihn müsste man alles von Hand leeren und zurücksetzen. Ergänzung von mir: Vergisst man eines, stehen im neuen Raum
+  Reste des alten, die Gegenprobe zeigte es mit 3 roten Tests.
+- Die Seite bewahrt keine Liste pro Raum auf: Beim Zurückkommen wäre sie veraltet und müsste trotzdem mit dem Verlauf
+  abgeglichen werden. Den Verlauf neu zu holen kostet wenig und ist immer aktuell.
 
 ---
 

@@ -208,3 +208,34 @@ body {
   color: #555555;
   text-align: center;
 }
+
+/* Die Raumliste in der Seitenleiste: ein Knopf pro Raum untereinander, der offene hervorgehoben. */
+.room-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.room-button {
+  padding: 0.5rem 0.75rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: transparent;
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.room-button:hover {
+  background: #d3d6db;
+}
+
+.room-open {
+  background: #0a4682;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.room-open:hover {
+  background: #0a4682;
+}
