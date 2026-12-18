@@ -1216,21 +1216,51 @@ Spezifikation (30 Sekunden, 1 Sekunde Wartezeit, `502`, Wartezeit bei ausgefalle
 
 **Test:** die Abschluss-Prüfung unten.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Vor dem Start habe ich Jakub gefragt, ob ich den laufenden Stack samt Datenträger löschen darf
+  (`docker compose down -v`, alle Testnachrichten weg). Er hat zugestimmt, danach habe ich in einem frischen Klon
+  (`d8de679`) mit `cp .env.example .env` und `docker compose up -d --build` neu gestartet. Die Tabelle 7.11 und die
+  Liste in 8.2 der Spezifikation sind mit den Messwerten gefüllt.
+- Gemessen: S1 bis S8, Tests der Seite (Exit 0, 157 Tests, beide Pflichttests), Java-Tests (Exit 0, 70 und 46, keine
+  Fehler), Smileys. S5: Meldung D verschwand 5,1 s nach dem Befehl. S4: «Wechsel 2» erschien 6 ms nach dem Klick.
+  `502` bei gestopptem `chat-service` in 3 bis 4 ms. Ohne Postgres lief der `chat-service`, `POST` gab `202`, der Verlauf
+  `500` nach 1,85 bis 2,0 s, die zwei Nachrichten kamen danach in die Datenbank. Ruhiger Stream: 90 s, Exit 28.
+- Wer was gemacht hat: Jakub hat S2 (Browser), S3 und den blinkenden Tab selbst im Browser geprüft. Die Teile S4 bis S7
+  und die Smileys habe ich im Browser-Fenster der App ausgeführt, weil Jakub das erlaubt hat. Alle Befehle stammen von
+  mir. Jakub hatte S4 und Teile von S6 schon vorher auf dem alten Stack getestet und wollte sie nicht wiederholen. Auf
+  mein Nachfragen (die Datenbank zeigte die Nachrichten nicht) habe ich sie auf dem frischen Stack selbst gemessen.
+- Korrigiert: Jakub meldete bei S3 bis S6 «alles grün», aber in der Datenbank fehlten «Wechsel 1», «Wechsel 2», die
+  img-Nachricht und die 2000-Zeichen-Nachricht. Ich habe sie nicht als gemessen eingetragen, sondern gefragt, und er
+  erklärte, dass er sie früher getestet hatte. Meine Nummerierung der Fragen war falsch («4.» statt «3.»). In Jakubs
+  Antwort zu Frage 2 stand «nie in die Datenbank»: Das ist falsch, denn die Nachrichten warten in der Queue
+  `chat.persist` und der `batch-writer` schreibt sie, sobald Postgres wieder läuft (gemessen).
+- Nicht gemessen und so in der Spezifikation eingetragen: der blinkende Tab auf dem frischen Stack (nur von Jakub im
+  echten Tab auf dem alten Stack getestet), die hängende Postgres-Verbindung bis 30 s, ein von Hand abgelehntes
+  `INSERT` (nur durch `ReadOnlyConnectionIntegrationTest` belegt), die 1-Sekunden-Lücke nach `onopen` gezielt, `504` bei
+  hängendem `chat-service`, der Zeitunterschied der Java-Tests durch den Postgres-Container (kein Vergleichswert),
+  Jakubs S3-Zeiten mit der Stoppuhr (er nannte «Millisekunden») und der Name `<b>dora</b>` (von Jakub geprüft, nicht
+  von mir). Der Stack in dieser Abnahme läuft im Klon im Scratchpad-Ordner der Sitzung, nicht im Projektordner.
+- Jakubs Antworten: Bei S7 bleibt der Text im Feld, «damit die Nachricht nicht verloren geht, wenn der Chat-Dienst sie
+  nie hätte annehmen können». Ergänzt von mir: Die eigene Nachricht erscheint in der Liste erst, wenn sie über den
+  Stream zurückkommt. Ohne Postgres «braucht der chat-service die Datenbank nicht, er kann Daten trotzdem verteilen»
+  (stimmt, «nie» in die Datenbank war falsch, siehe oben, und es fehlte der Grund für `500`: Der Verlauf wird aus
+  Postgres gelesen). Beim `502`: «weil das Gateway sofort merkt, dass niemand da ist, und selbst 502 antwortet» (richtig,
+  ob es am Namen oder an der abgelehnten Verbindung liegt, habe ich nicht untersucht).
 
 ---
 
 ## Abschluss-Prüfung
 
-- [ ] Frischer Klon, `cp .env.example .env`, `docker compose up -d --build`: endet ohne Fehler (S1)
-- [ ] `docker compose ps --format '{{.Name}} {{.Ports}}' | grep -- '->'` gibt genau eine Zeile, beim `gateway` (S1)
-- [ ] `http://localhost:8080` zeigt die Anmeldung, drei Fenster chatten, Raumwechsel ohne Neuladen (S2 bis S4)
-- [ ] `docker compose restart chat-service` und `stop`/`start`: Meldungen D und B wie in 7.5 und 7.7, nichts doppelt (S5, S7)
-- [ ] Fremder Text bleibt Text, 2000 Zeichen gehen durch, ein leeres Feld sendet nichts (S6)
-- [ ] `docker build --target test --progress=plain web-ui`: Exit-Code `0`, beide Pflichttests dabei (Tests)
-- [ ] `mvn clean test` im Wurzelverzeichnis: alles grün
-- [ ] `scripts/check-code-rules.sh web-ui`, `… chat-service` und `… batch-writer`: `PASS` (S8)
-- [ ] Tabelle 7.11 der Spezifikation ausgefüllt, Liste «Noch nicht gemessen» in 8.2 nachgeführt
+- [x] Frischer Klon, `cp .env.example .env`, `docker compose up -d --build`: endet ohne Fehler (S1)
+- [x] `docker compose ps --format '{{.Name}} {{.Ports}}' | grep -- '->'` gibt genau eine Zeile, beim `gateway` (S1)
+- [x] `http://localhost:8080` zeigt die Anmeldung, drei Fenster chatten, Raumwechsel ohne Neuladen (S2 bis S4)
+- [x] `docker compose restart chat-service` und `stop`/`start`: Meldungen D und B wie in 7.5 und 7.7, nichts doppelt (S5, S7)
+- [x] Fremder Text bleibt Text, 2000 Zeichen gehen durch, ein leeres Feld sendet nichts (S6)
+- [x] `docker build --target test --progress=plain web-ui`: Exit-Code `0`, beide Pflichttests dabei (Tests)
+- [x] `mvn clean test` im Wurzelverzeichnis: alles grün
+- [x] `scripts/check-code-rules.sh web-ui`, `… chat-service` und `… batch-writer`: `PASS` (S8)
+- [x] Tabelle 7.11 der Spezifikation ausgefüllt, Liste «Noch nicht gemessen» in 8.2 nachgeführt
 - [ ] `git status --short` sauber, `git ls-files | grep -E '(^|/)\.env$|node_modules'` ohne Ausgabe
 - [ ] `git tag bewertung-3 && git push origin bewertung-3`
 

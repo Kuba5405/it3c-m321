@@ -1148,22 +1148,24 @@ Benutzen des Chats braucht es beides nicht.
 
 ### 7.11 Ergebnis
 
-Wird beim Prüfen ausgefüllt. Erst dann ist etwas gemessen.
+Gemessen am 18.12.2026 auf dem Stand `d8de679`, in einem frischen Klon (`git clone`, `cp .env.example .env`,
+`docker compose up -d --build`) auf leerem Datenträger. Wer was gemacht hat, steht in der Bemerkung: «Jakub» heisst
+von Hand im Browser, «Claude» heisst im Browser-Fenster der App und mit Befehlen, die in diesem Lauf gemessen wurden.
 
 | Prüfung | Datum | Commit | Ergebnis | Bemerkung |
 |---|---|---|---|---|
-| S1 | | | | |
-| S2 | | | | |
-| S3 | | | | |
-| S4 | | | | |
-| S5 | | | | |
-| S6 | | | | |
-| S7 | | | | |
-| S8 | | | | |
-| Tests der Seite | | | | |
-| Tests des `chat-service` | | | | |
-| Smileys | | | | |
-| Blinkender Tab | | | | |
+| S1 | 18.12.2026 | `d8de679` | bestanden | Claude. `docker compose up -d --build` Exit 0 (8 s mit Zwischenspeicher, kalter Neubau ohne Zwischenspeicher Exit 0 in 19 s). `postgres` und `rabbitmq` sind `healthy`, alle sechs Dienste laufen. `docker compose ps --format … \| grep -- '->'` gibt genau eine Zeile: `gateway`, `0.0.0.0:8080->80/tcp`. Startseite `200`, Titel «Gadu Chat» |
+| S2 | 18.12.2026 | `d8de679` | bestanden | `curl` (Claude): drei `POST` geben `id` und `sentAt` zurück, der Verlauf liefert «Erste», «Zweite», «Dritte» mit aufsteigendem `sentAt`, Gaming gibt `[]`. Browser (Jakub): Verlauf wie erwartet. Meldung F in Gaming hat Claude im Browser-Fenster gesehen |
+| S3 | 18.12.2026 | `d8de679` | bestanden | Jakub, zwei Fenster, Screenshot dazu: jede der sechs Nachrichten genau einmal, eigene rechts blau, fremde links grau. Zeit bis zur Anzeige im anderen Fenster: «Millisekunden», **nicht** mit der Stoppuhr gemessen. In der Datenbank steht jede Nachricht genau einmal |
+| S4 | 18.12.2026 | `d8de679` | bestanden | Claude, drei Tabs im Browser-Fenster der App. Cleo in Gaming: Stream `…0002` offen, «Wechsel 1» von Anna erscheint dort nicht. Nach dem Wechsel auf Allgemein: Stream `…0002` abgebrochen, Stream `…0001` neu, ein Marker in der Seite blieb erhalten und es gab nur einen Navigationseintrag, die Seite wurde also nicht neu geladen. «Wechsel 1» stand im Verlauf, «Wechsel 2» erschien **6 ms** nach dem Klick (eine Messung, `Date.now()` in beiden Tabs). Jakub hatte S4 vorher auf dem alten Stack getestet |
+| S5 | 18.12.2026 | `d8de679` | bestanden | Claude, zwei Tabs. Meldung D erschien 3,1 s nach `docker compose restart chat-service` und verschwand **5,1 s** nach dem Befehl (Soll höchstens 30 s). «Nach dem Neustart 1» ging 1,5 s nach dem Befehl noch durch den alten Prozess, «Nach dem Neustart 2» nach drei Fehlversuchen mit Meldung B 6 s nach dem Befehl. In Annas Liste und in der Datenbank steht jede der drei Nachrichten genau einmal, in der richtigen Reihenfolge. Ruhiger Stream auf Raum Coding: 90 s, `Exit: 28`, das Gateway kappt nicht |
+| S6 | 18.12.2026 | `d8de679` | bestanden | Claude im Browser-Fenster: `<img src=x onerror=alert(1)>` steht bei Ben als Text, `document.querySelectorAll('img').length` ist `0`. 2000 Zeichen: Knopf frei, Zähler `2000 / 2000`, Nachricht kommt an, `scrollWidth` gleich `clientWidth` (1024). 2001 Zeichen: Zähler `2001 / 2000` in `rgb(176, 0, 32)`, Knopf gesperrt. Leeres Feld und nur Leerzeichen: Knopf gesperrt, **0** `POST`, bestätigt im Netzwerkprotokoll (nur die 4 erwarteten). `curl` mit Leerzeichen: `400`. Der Name `<b>dora</b>`: Jakub hat ihn geprüft, ich nicht. In der Datenbank steht er als Text |
+| S7 | 18.12.2026 | `d8de679` | bestanden | Claude. Meldung D 3,1 s nach `docker compose stop chat-service`. «Test S7» senden: Meldung B, im Feld steht weiter «Test S7», Knopf frei, nicht in der Liste. Nach `docker compose start chat-service` verschwand D nach 1,8 s, Meldung B stand noch da. Zweites Senden: Feld leer, B weg, «Test S7» genau einmal in der Liste und in der Datenbank |
+| S8 | 18.12.2026 | `d8de679` | bestanden | `scripts/check-code-rules.sh web-ui`: sechs `PASS` (38 Dateien), Exit 0. `chat-service` und `batch-writer` ebenfalls bestanden. `git ls-files \| grep -E '(^\|/)\.env$\|node_modules'`: keine Ausgabe. README im frischen Klon: `cp`, `docker compose up`, Test der Seite (ohne Zwischenspeicher) und `mvn clean test` liefen wie beschrieben. Die Tabelle «Stand» führt `gateway` und `web-ui` als vorhanden |
+| Tests der Seite | 18.12.2026 | `d8de679` | bestanden | `docker build --no-cache --target test --progress=plain web-ui`: Exit 0, 17 Dateien, **157 Tests**, kein Test rot. Beide Pflichttests sind dabei: `shows foreign text as plain text` (S6) und `shows no message twice after reconnecting` (S5) |
+| Tests des `chat-service` | 18.12.2026 | `d8de679` | bestanden | `mvn clean test` im Wurzelverzeichnis: Exit 0, `chat-service` **70 Tests**, `batch-writer` 46 Tests, keine Fehler. Gesamtdauer 221 s für beide Dienste, die Testklassen des `chat-service` zusammen 116,6 s (längste: `TwoInstancesIntegrationTest` 67,5 s). Ein Vergleich ohne den zusätzlichen Postgres-Container wurde **nicht** gemessen |
+| Smileys | 18.12.2026 | `d8de679` | bestanden | Claude: `Hallo :) :D (y)` zeigt Ben als `Hallo 🙂 😀 👍`, `Pfad:D` bleibt gleich. In der Datenbank steht `Hallo :) :D (y)` unverändert |
+| Blinkender Tab | 18.12.2026 | `ce4da1b` | bestanden (alter Stack) | Jakub im echten Tab, mit zwei Fenstern. Dabei war der Stack der vor dem Löschen. Der Seitencode ist seither unverändert (nur das README). Auf dem frischen Stack **nicht** neu gemessen. Claude konnte das Verstecken nur simulieren (Schritt 19) |
 
 ---
 
@@ -1220,17 +1222,28 @@ Wird beim Prüfen ausgefüllt. Erst dann ist etwas gemessen.
 | Smileys mit einem Satzzeichen daneben, zum Beispiel `(:)` oder `Super :)!`, werden nicht ersetzt | Ersetzt werden nur ganze Wörter (6.1). Dafür wird nie etwas mitten in einem Wort ersetzt |
 | Feste Raumliste: Räume lassen sich nicht anlegen oder löschen | Bewertung 3 schliesst es aus |
 
-**Noch nicht gemessen** (erst wenn der Stack mit Oberfläche läuft, Ergebnis in 7.11):
+**Gemessen am 18.12.2026** (Stand `d8de679`, frischer Klon, zugehörige Zeilen in 7.11):
 
-- Ob das Gateway bei gestopptem `chat-service` mit `502` antwortet (2.3).
-- Ob der `chat-service` ohne Postgres startet und Senden und Stream dann weiterlaufen (3.1).
-- Ob `readOnlyMode=always` und `read-only: true` ein `INSERT` wirklich verhindern (3.1).
-- Wie lange die Seite bei ausgefallenem Postgres auf den Verlauf wartet: höchstens 5 Sekunden ohne
-  Verbindung, höchstens 30 Sekunden bei einer hängenden (2.5).
-- Ob die Konfiguration des Gateways so funktioniert wie beschrieben, vor allem nach einem Neustart
-  des `chat-service` (3.2).
-- Ob 1 Sekunde Wartezeit nach `onopen` reicht, damit keine Nachricht zwischen Stream und Verlauf
-  verloren geht (5.2).
-- Ob Meldung D bei S5 nach höchstens 30 Sekunden verschwindet (7.5).
-- Ob `docker compose ps --format …` bei S1 die erwartete Zeile zeigt (7.1).
-- Wie viel länger die Tests des `chat-service` mit einem zusätzlichen Postgres-Container dauern (3.1).
+- **`502` bei gestopptem `chat-service` (2.3):** bestanden. Drei `POST /api/messages`, ein `GET /api/messages` und ein
+  `GET /api/stream` über das Gateway antworteten alle mit `502`, in 3 bis 4 ms. Die Seite selbst (`/`) blieb `200`.
+  Nach `docker compose start chat-service` war der Verlauf nach etwa 2 s wieder `200`.
+- **Start ohne Postgres (3.1):** bestanden. Mit gestopptem `postgres` startete der `chat-service` neu und lief.
+  Der Stream antwortete `200`, ein `POST` ergab `202` in 0,06 s, und die Nachricht kam live im Stream an. Als
+  `postgres` wieder lief, schrieb der `batch-writer` beide Nachrichten in die Datenbank, und der Verlauf war nach etwa
+  2 s ohne Neustart des `chat-service` wieder `200`.
+- **`INSERT` verhindert (3.1):** nur durch Tests belegt, nicht von Hand am laufenden Stack gemessen.
+  `ReadOnlyConnectionIntegrationTest` (2 Tests) ist grün.
+- **Wartezeit bei ausgefallenem Postgres (2.5):** ohne Verbindung (Container gestoppt) antwortete der Verlauf in
+  drei Messungen mit `500` nach 1,85 s, 1,99 s und 1,99 s, also unter den erlaubten 5 s. Die **hängende** Verbindung (bis
+  zu 30 s) wurde **nicht** gemessen.
+- **Gateway nach einem Neustart des `chat-service` (3.2):** bestanden. Nach `restart` (S5), nach `stop` und `start` (S7)
+  und bei der `502`-Messung fand das Gateway den Dienst jedes Mal wieder, ohne dass es selbst neu gestartet wurde. Ein
+  ruhiger Stream lief 90 s ohne Abbruch.
+- **1 Sekunde Wartezeit nach `onopen` (5.2):** **nicht gezielt gemessen.** In S3, S4, S5 und S7 ging keine Nachricht
+  verloren und keine stand doppelt. Dass eine Nachricht genau in der Lücke zwischen Stream und Verlauf liegt, wurde nicht
+  absichtlich herbeigeführt.
+- **Meldung D nach höchstens 30 s weg (7.5):** bestanden, 5,1 s nach dem Befehl bei S5 und 1,8 s nach dem Start bei S7.
+- **`docker compose ps --format …` bei S1 (7.1):** bestanden, genau eine Zeile beim `gateway`.
+- **Dauer der Tests des `chat-service` mit dem Postgres-Container (3.1):** Die Testklassen des `chat-service` brauchen
+  zusammen 116,6 s, `mvn clean test` für beide Dienste 221 s. Ohne Vergleichswert von vorher lässt sich nicht sagen,
+  wie viel länger es dadurch dauert. Das wurde nicht gemessen.
