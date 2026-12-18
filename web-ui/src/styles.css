@@ -39,3 +39,46 @@ body {
 .login button:disabled {
   cursor: not-allowed;
 }
+
+/* Eine Nachricht (Spezifikation 4.2). Eigene Nachrichten stehen rechts und blau, fremde links
+   und grau. Beide Farbpaare haben mehr als 4,5:1 Kontrast: Weiss auf Blau etwa 9,5:1, Schwarz
+   auf Grau etwa 5,7:1. */
+.message {
+  display: flex;
+  flex-direction: column;
+  max-width: 75%;
+}
+
+.message-own {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.message-foreign {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+/* Kopfzeile «Name · Uhrzeit» in kleinerer Schrift über der Sprechblase. */
+.message-header {
+  font-size: 0.75rem;
+  margin-bottom: 0.15rem;
+}
+
+.message-bubble {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  /* Ein langes Wort ohne Leerzeichen darf an jeder Stelle umbrechen (Spezifikation 5.6). */
+  overflow-wrap: anywhere;
+}
+
+.message-own .message-bubble {
+  background: #0a4682;
+  color: #ffffff;
+}
+
+.message-foreign .message-bubble {
+  background: #818589;
+  color: #000000;
+}

@@ -733,7 +733,38 @@ Liste und Eingabe. Wird sie früh und mit einem Test festgenagelt, kann kein sp�
 **Zuerst rot**, dann grün, mit dem **Pflichttest zu fremdem Text** (S6). Dazu `scripts/check-code-rules.sh web-ui`, vor
 allem das Fehlen von `dangerouslySetInnerHTML`.
 
-**Geprüft und korrigiert:** Wird nach dem Schritt nachgetragen.
+**Geprüft und korrigiert:**
+
+- Rot gezeigt: Vitest direkt in einem Node-Container, beide Importe fehlten (`Failed to resolve import "./formatTime"`
+  und `"./MessageBubble"`), die 55 bisherigen Tests blieben grün.
+- Gemessen: `docker build --target test` Exit `0`, 68 Tests bestanden (7 in `formatTime.test.ts`, 6 in
+  `MessageBubble.test.tsx`), `scripts/check-code-rules.sh web-ui` sechs `PASS` bei 22 Dateien. Geprüft ist:
+  `formatTime` gibt `14:52` für heute und `16.12. 14:52` für einen früheren Tag, mit führenden Nullen
+  (`05.01. 09:05`), in 24 Stunden, `00:01` heute bleibt heute, `23:59` gestern ist ein früherer Tag, Nachkommastellen
+  im Zeitstempel ändern nichts. Pflichttest `shows foreign text as plain text` (S6): `content` und `senderName` sind
+  `<img src=x onerror=alert(1)>`, der Text steht wörtlich da, `container.querySelector('img')` ist `null`, die
+  Kopfzeile zeigt `<img src=x onerror=alert(1)> · 14:52`. Die Kopfzeile zeigt `Anna · 14:52`, mit früherem Datum
+  `Anna · 16.12. 14:52`. Mit der eigenen `senderId` bekommt die Nachricht die Klasse `message-own`, jede andere
+  `message-foreign`.
+- Gegenprobe: Den Inhalt mit `dangerouslySetInnerHTML` als HTML eingesetzt, dann wurde der Pflichttest rot
+  (`1 failed | 5 passed`), und die Regelprüfung meldete die Zeile. Es gibt also zwei unabhängige Sicherungen. Die Datei
+  wurde danach unverändert wiederhergestellt (`cmp`).
+- Entscheide von mir: Die Tests schreiben die Uhrzeit in der Ortszeit vor und erwarten sie in der Ortszeit zurück, und
+  `formatTime(sentAt, now)` bekommt «jetzt» als zweiten Parameter, damit die Tests nicht von der Zeitzone des Rechners
+  und vom Tag abhängen. Im Betrieb gilt die aktuelle Zeit. Die Kopfzeile ist ein einziger Text in einem `{}`. Das
+  `min-width: 0` am Chatbereich kommt erst mit dem Chat-Bildschirm (Schritt 16).
+- Korrigiert nach der Regelprüfung: In meinem eigenen Kommentar stand das Wort `dangerouslySetInnerHTML`, und die
+  Prüfung schlug an. Der Kommentar ist umformuliert.
+- Nicht gemessen: Wie die Blasen im Browser aussehen und ob das lange Wort wirklich umbricht (S6, Schritt 21). Die
+  Kontraste (9,5:1 und 5,7:1) stehen in der Spezifikation, ich habe sie nicht nachgerechnet. Die Anzeige in einer
+  anderen Zeitzone als der des Docker-Containers ist nicht gemessen.
+- React macht aus Text in `{}` einen Textknoten, darum wird er nie als HTML eingesetzt. Käme HTML durch, könnte ein
+  Angreifer jeden Leser gleichzeitig treffen, zum Beispiel dessen `sessionStorage` holen und sich als jemand anderer
+  ausgeben. Weil die Nachricht in der Datenbank steht, trifft es auch alle, die den Raum später öffnen.
+- Der Test prüft auch `senderName` mit dem Angriffstext, damit niemand andere über seinen Namen angreifen kann: Auch
+  den Namen tippt ein anderer Benutzer ein.
+- `formatTime` bekommt «jetzt» als zweiten Parameter, damit die Tests immer grün sind. Mit der echten Uhr wäre ein Test
+  heute richtig und morgen rot.
 
 ---
 
